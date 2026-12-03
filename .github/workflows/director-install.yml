@@ -1,0 +1,29 @@
+name: Install Stickman Video Director skill
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/director-install.yml','scripts/install-director.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned upstream skill without secrets
+        run: bash scripts/install-director.sh
+      - name: Verify character design references
+        run: |
+          set -euo pipefail
+          skill=.agents/skills/directing-stickman-videos
+          test -s "$skill/SKILL.md"
+          test -s "$skill/references/b6-character-binding.md"
+          test -s "$skill/references/b6-art-direction.md"
+          test -s "$skill/references/b6-sample-1-acceptance.md"
+          test -s "$skill/UPSTREAM-LICENSE"
+          echo "CHARACTER DESIGN REFERENCES PASS"
+          echo "Skill files installed in this runner; this is not a character rendering test."
