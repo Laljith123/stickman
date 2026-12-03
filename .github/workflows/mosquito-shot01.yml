@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Retrieve previously verified licensed microscope
+      - name: Retrieve licensed microscope and laboratory fume hood
         env:
           SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
         run: |
@@ -26,6 +26,9 @@ jobs:
           mkdir -p public results
           cp assets/2435e338bf7541a4b919e53df50eeeea/model.glb public/microscope.glb
           cp assets/2435e338bf7541a4b919e53df50eeeea/ATTRIBUTION.json results/attribution.json
+          node scripts/sketchfab.mjs download 1422916842284ab9bc85326895bc81f2
+          cp assets/1422916842284ab9bc85326895bc81f2/model.glb public/lab-hood.glb
+          cp assets/1422916842284ab9bc85326895bc81f2/ATTRIBUTION.json results/lab-hood-attribution.json
       - name: Install original Remotion and offline voice tools
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10

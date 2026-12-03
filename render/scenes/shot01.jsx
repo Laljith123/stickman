@@ -108,13 +108,15 @@ const Syringe=({p,angle})=><group position={[p.x+p.right[0],p.right[1],.035]} ro
  </group>;
 const MicroscopeModel=({handle})=>{const g=useLoader(GLTFLoader,staticFile("microscope.glb"));useLayoutEffect(()=>{continueRender(handle)},[handle]);const obj=useMemo(()=>{const o=g.scene.clone(true);o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());return {o,c,y:b.min.y,k:.86/Math.max(s.x,s.y,s.z)}},[g]);return <group position={[-1.32,.94,-1.64]} scale={obj.k}><group position={[-obj.c.x,-obj.y,-obj.c.z]}><primitive object={obj.o}/></group></group>};
 const Microscope=()=>{const [h]=useState(()=>delayRender("microscope"));return <Suspense fallback={null}><MicroscopeModel handle={h}/></Suspense>};
+function LabHoodModel({handle}){const g=useLoader(GLTFLoader,staticFile("lab-hood.glb"));useLayoutEffect(()=>continueRender(handle),[handle]);const obj=useMemo(()=>{const o=g.scene.clone(true);o.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),sz=b.getSize(new T.Vector3());return {o,c,y:b.min.y,k:1.38/Math.max(sz.x,sz.y,sz.z)}},[g]);return <group position={[1.83,.91,-2.09]} scale={obj.k}><group position={[-obj.c.x,-obj.y,-obj.c.z]}><primitive object={obj.o}/></group></group>};
+function LabHood(){const [h]=useState(()=>delayRender("licensed laboratory hood"));return <Suspense fallback={null}><LabHoodModel handle={h}/></Suspense>}
 function Room({t}){
  const texture=useMemo(()=>{const c=canvasTexture(256,256),g=c.getContext("2d");g.fillStyle="#6b808a";g.fillRect(0,0,256,256);let n=19;for(let i=0;i<11000;i++){n=(n*1664525+1013904223)>>>0;const x=n%256;n=(n*1664525+1013904223)>>>0;const y=(n>>>8)%256;g.fillStyle=i%2?"rgba(214,235,239,.09)":"rgba(20,29,38,.12)";g.fillRect(x,y,2,2)}g.strokeStyle="#485f6b";g.lineWidth=3;g.strokeRect(1,1,254,254);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(12,12);return t},[]);
  return <><mesh rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[12,12]}/><meshStandardMaterial map={texture} roughness={.58}/></mesh>
  <Box p={[0,2.6,-3]} s={[9,5.2,.14]} c="#526a78" shadow={false}/><Box p={[-3.3,2.6,-.7]} s={[.14,5.2,5]} c="#3b505e" shadow={false}/>
  {[-2.4,0,2.4].map(x=><group key={x}><Box p={[x,2.56,-2.88]} s={[2.06,1.65,.1]} c="#90a7b4" shadow={false}/><Box p={[x,2.56,-2.80]} s={[1.92,1.51,.06]} c="#3a6175" metal={.18} rough={.23} shadow={false}/><Box p={[x,2.56,-2.74]} s={[.035,1.5,.03]} c="#a2b6c0" shadow={false}/><Box p={[x,2.56,-2.74]} s={[1.9,.035,.03]} c="#a2b6c0" shadow={false}/></group>)}
  <Box p={[.05,.83,-1.98]} s={[4.9,.14,.88]} c="#d1d8d7" rough={.35}/><Box p={[.05,.37,-1.98]} s={[4.5,.76,.74]} c="#405764"/>{[-1.5,-.4,.7,1.8].map(x=><group key={x}><Box p={[x,.50,-1.56]} s={[1.04,.55,.045]} c="#627983"/><Box p={[x,.65,-1.51]} s={[.43,.035,.035]} c="#a8bbc5" metal={.65}/></group>)}
- <Box p={[2.95,2.5,-1.5]} s={[.14,5,3]} c="#3e5663" shadow={false}/><Box p={[1.75,1.83,-2.78]} s={[.92,.12,.52]} c="#b7c6cc"/>{[0,1,2].map(i=><Box key={i} p={[1.48+i*.26,2.04,-2.71]} s={[.18,.34,.21]} c={i===1?"#d49b58":"#788e98"}/>)}<Box p={[-.9,3.35,-1.6]} s={[1.4,.065,.48]} c="#c6dce1"/><mesh position={[-.9,3.30,-1.6]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[1.35,.44]}/><meshBasicMaterial color="#e0f7ff" /></mesh><Box p={[-2.4,.93,1.65]} s={[1.2,.10,.9]} c="#b6c8cc"/><Box p={[-2.4,.42,1.65]} s={[1.0,.84,.75]} c="#344c59"/><Microscope/>{Array.from({length:5},(_,i)=><Cylinder key={i} p={[-1.22+i*.12,1.06,-1.78]} r={.046} h={.25} rot={[0,0,0]} c={i%2?"#4593a7":"#b5d3dc"}/>)}
+ <Box p={[2.95,2.5,-1.5]} s={[.14,5,3]} c="#3e5663" shadow={false}/><Box p={[-.9,3.35,-1.6]} s={[1.4,.065,.48]} c="#c6dce1"/><mesh position={[-.9,3.30,-1.6]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[1.35,.44]}/><meshBasicMaterial color="#e0f7ff" /></mesh><Box p={[-2.4,.93,1.65]} s={[1.2,.10,.9]} c="#b6c8cc"/><Box p={[-2.4,.42,1.65]} s={[1.0,.84,.75]} c="#344c59"/><Microscope/><LabHood/>{Array.from({length:5},(_,i)=><Cylinder key={i} p={[-1.22+i*.12,1.06,-1.78]} r={.046} h={.25} rot={[0,0,0]} c={i%2?"#4593a7":"#b5d3dc"}/>)}
 {/* Story-specific layered laboratory set dressing; procedural geometry is original, not a claimed Sketchfab asset. */}
  <group position={[.55,.91,-2.03]}>
   <Box p={[0,.035,0]} s={[.72,.07,.40]} c="#283e49" metal={.35}/>
@@ -124,7 +126,7 @@ function Room({t}){
   <Box p={[0,.055,.10]} s={[.57,.025,.17]} c="#74878e" metal={.3}/>
   {Array.from({length:8},(_,i)=><Box key={i} p={[-.224+i*.064,.071,.10]} s={[.047,.012,.10]} c="#354a57"/>)}
  </group>
- <group position={[1.43,.92,-1.96]}>
+ <group position={[.93,.92,-1.78]} scale={.76}>
   <Box p={[0,.035,0]} s={[.62,.07,.34]} c="#657981" metal={.38}/>
   <Box p={[0,.18,0]} s={[.59,.035,.31]} c="#a1afb2"/>
   {Array.from({length:5},(_,i)=><group key={i} position={[-.23+i*.115,0,0]}><Cylinder p={[0,.19,0]} r={.035} h={.32} rot={[0,0,0]} c={i%2?"#6796a7":"#8fa8b1"}/><Cylinder p={[0,.35,0]} r={.041} h={.054} rot={[0,0,0]} c={i===2?"#c18f60":"#375568"}/></group>)}
@@ -142,8 +144,8 @@ export function orbitPosition(target,radius,azimuth,elevation){
 }
 function Camera({t,p}){const {camera}=useThree();useLayoutEffect(()=>{
  if(t<.73){
-  const u=ease(t/.73),target=[lerp(.03,.14,u),lerp(1.16,1.30,u),0];
-  camera.position.set(...orbitPosition(target,lerp(6.4,5.65,u),lerp(-.45,.03,u),lerp(.22,.04,u)));camera.lookAt(...target);camera.fov=40;
+  const u=ease(t/.73),target=[lerp(.11,.33,u),lerp(1.16,1.30,u),0];
+  camera.position.set(...orbitPosition(target,lerp(6.65,6.15,u),lerp(-.39,.08,u),lerp(.22,.04,u)));camera.lookAt(...target);camera.fov=40;
  }else if(t<1.17){
   const u=ease((t-.73)/.44),target=[p.doc.x+p.doc.right[0]+.085,p.doc.right[1]+.015,.035];
   camera.position.set(...orbitPosition(target,lerp(2.25,2.03,u),lerp(-.40,.54,u),lerp(.43,.12,u)));camera.lookAt(...target);camera.fov=37;
