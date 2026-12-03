@@ -1,15 +1,15 @@
-name: Mosquito-inspired needle - 60-second Short
+name: Mosquito full film - approved R13 opening
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/mosquito-short.yml']
+    paths: ['.github/workflows/mosquito-short.yml','render/mosquito-full.jsx','render/scenes/approved-opening.jsx','render/puppet-full.jsx','render/mosquito-full-story.json']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,28 +24,29 @@ jobs:
           SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
         run: |
           node scripts/mosquito-assets.mjs
-          cp public/asset-list.json render/asset-config.json
+          node scripts/sketchfab.mjs download 2435e338bf7541a4b919e53df50eeeea
+          node scripts/sketchfab.mjs download 1422916842284ab9bc85326895bc81f2
+          cp assets/2435e338bf7541a4b919e53df50eeeea/model.glb public/microscope.glb
+          cp assets/1422916842284ab9bc85326895bc81f2/model.glb public/lab-hood.glb
+          node --input-type=module -e 'import fs from "node:fs";const a=JSON.parse(fs.readFileSync("public/asset-list.json"));const b=[["microscope","2435e338bf7541a4b919e53df50eeeea"],["lab-hood","1422916842284ab9bc85326895bc81f2"]].map(([role,id])=>({...JSON.parse(fs.readFileSync("assets/"+id+"/ATTRIBUTION.json")),role}));const out=JSON.stringify([...a.filter(x=>!b.some(y=>y.role===x.role)),...b],null,2);for(const p of ["public/asset-list.json","render/asset-config.json","results/attribution.json"])fs.writeFileSync(p,out)'
       - name: Install rendering and narration tools
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg espeak-ng
       - name: Generate synchronized narration
-        run: node scripts/mosquito-audio.mjs
-      - name: Render representative frames with original Remotion
-        run: |
-          mkdir -p results/preview
-          for frame in 30 210 390 570 750 930 1110 1290 1470 1650; do
-            npx remotion still render/mosquito.jsx MosquitoShort "results/preview/frame-$frame.png" --frame="$frame" --scale=0.5 --gl=swangle --timeout=120000
-          done
+        run: node scripts/mosquito-audio.mjs render/mosquito-full-story.json
       - name: Render 1080x1920 60-second MP4
-        run: npx remotion render render/mosquito.jsx MosquitoShort results/mosquito-inspired-needle.mp4 --gl=swangle --concurrency=3 --timeout=120000 --codec=h264 --crf=20
+        run: npx remotion render render/mosquito-full.jsx MosquitoShort results/mosquito-inspired-needle.mp4 --gl=swangle --concurrency=3 --timeout=120000 --codec=h264 --crf=20
       - name: Verify video and audio
         run: |
           set -euo pipefail
           ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,nb_frames -show_entries format=duration -of json results/mosquito-inspired-needle.mp4 | tee results/video-validation.json
           node -e 'const v=require("./results/video-validation.json");const a=v.streams.find(s=>s.codec_type==="video");if(a.width!==1080||a.height!==1920||Number(a.nb_frames)!==1800||Math.abs(Number(v.format.duration)-60)>.2||!v.streams.some(s=>s.codec_type==="audio"))process.exit(1)'
           ffmpeg -v error -i results/mosquito-inspired-needle.mp4 -f null -
+          mkdir -p results/preview
+          ffmpeg -v error -i results/mosquito-inspired-needle.mp4 -vf "fps=1/2,scale=180:320,tile=6x5" -frames:v 1 results/preview/all-beats.jpg
+          for i in $(seq 0 9); do ffmpeg -v error -ss "$((i*6))" -i results/mosquito-inspired-needle.mp4 -t 6 -vf "fps=2,scale=240:426,tile=4x3" -frames:v 1 "results/preview/chapter-$i.jpg"; done
           echo "FULL VIDEO VALIDATION PASS"
       - name: Upload final video and supporting credits
         if: always()

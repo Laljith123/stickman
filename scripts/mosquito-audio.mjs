@@ -1,6 +1,6 @@
 import {spawnSync} from "node:child_process";
 import {readFile,mkdir,writeFile} from "node:fs/promises";
-const story=JSON.parse(await readFile("render/mosquito-story.json","utf8")).flat();
+const story=JSON.parse(await readFile(process.argv[2]||"render/mosquito-story.json","utf8")).flat();
 await mkdir("public",{recursive:true});await mkdir("tmp-audio",{recursive:true});
 const run=(cmd,args)=>{const p=spawnSync(cmd,args,{stdio:"inherit"});if(p.status!==0)throw new Error(cmd+" failed");};
 const clips=[];
