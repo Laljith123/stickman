@@ -1,4 +1,4 @@
-name: Mosquito full film - action and narration repair
+name: Mosquito full film - V3 composition and continuous narration
 on:
   push:
     branches: [main]

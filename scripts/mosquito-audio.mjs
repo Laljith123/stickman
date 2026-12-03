@@ -8,11 +8,13 @@ const clips=[],times=[];
 for(let i=0;i<story.length;i++){
  const line=story[i].join(" "),raw="tmp-audio/raw"+i+".wav",clip="tmp-audio/clip"+i+".wav";
  run("espeak-ng",["-v","en-us","-s","153","-p","43","-w",raw,line]);
- const d=duration(raw),tempo=d/5.86;
+ const trimmed="tmp-audio/trim"+i+".wav";
+ run("ffmpeg",["-y","-loglevel","error","-i",raw,"-af","silenceremove=start_periods=1:start_duration=0.015:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_duration=0.015:start_threshold=-50dB,areverse",trimmed]);
+ const d=duration(trimmed),tempo=d/5.93;
  if(tempo<.5||tempo>2)throw Error("Narration tempo out of range "+i);
- run("ffmpeg",["-y","-loglevel","error","-i",raw,"-af","atempo="+tempo+",adelay=35,apad,atrim=duration=6,afade=t=in:d=0.015,afade=t=out:st=5.94:d=0.05","-ar","48000","-ac","1",clip]);
+ run("ffmpeg",["-y","-loglevel","error","-i",trimmed,"-af","atempo="+tempo+",adelay=15,apad,atrim=duration=6,afade=t=in:d=0.008,afade=t=out:st=5.96:d=0.03","-ar","48000","-ac","1",clip]);
  const ratio=story[i][0].length/line.length;
- times.push(Math.max(i===0?2:1.4,Math.min(4.6,ratio*5.86)));
+ times.push(Math.max(i===0?2:1.4,Math.min(4.6,ratio*5.93)));
  clips.push("file 'clip"+i+".wav'");
 }
 await writeFile("tmp-audio/list.txt",clips.join("\n"));
