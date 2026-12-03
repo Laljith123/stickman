@@ -10,8 +10,8 @@ const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const lerp=(a,b,k)=>a+(b-a)*k;
 const point=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];
 const px=300;
-// Camera-safe neckless anatomy: chin overlaps the collar, not a visible neck.
-const headCenter=p=>[p.head[0],Math.min(p.head[1],p.shoulder[1]+.285)];
+// Short, rounded neck: continuous collar-to-chin bridge with expressive compression.
+const headCenter=p=>[p.shoulder[0]+Math.max(-.095,Math.min(.105,p.head[0]-p.shoulder[0])),p.shoulder[1]+.402-(p.neckCompress||0)];
 const ink="#201d25";
 function joint(a,b,l1,l2,sign){
  const dx=b[0]-a[0],dy=b[1]-a[1],raw=Math.hypot(dx,dy),d=Math.min(l1+l2-.00001,Math.max(Math.abs(l1-l2)+.00001,raw));
@@ -23,8 +23,8 @@ export function poses(t){
  const present=ease((t-.02)/.58),fear=ease((t-.37)/.40),withdraw=ease((t-1.08)/.75);
  const tremor=Math.sin(t*33)*.013*fear, flinch=fear*(1-.22*withdraw), dodge=ease((t-1.04)/.40), settle=ease((t-1.48)/.48);
  const reach=present*(1-.72*withdraw),anticipate=Math.sin(Math.PI*ease(t/.35));
- const doc={x:-.62,hip:[-.015,.705-.015*anticipate],shoulder:[.035+.065*reach,1.31-.025*anticipate],head:[.065+.07*reach,1.75+.025*withdraw],left:point([-.24,.82],[-.30,.99],withdraw),right:point([.34,1.05],[.49,1.32],reach),tilt:-.035-.09*reach+.12*withdraw,face:"focused"};
- const pat={x:.62,hip:[.025+.025*flinch,.71-.023*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor+.12*dodge-.07*settle,1.75-.055*flinch-.09*dodge+.05*settle+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25+.06*flinch+tremor,1.38-.035*flinch],fear),right:point([.30,.81],[.34+.08*flinch+tremor+.08*dodge,1.40-.035*flinch+.13*dodge-.08*settle+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+.22*dodge-.15*settle+Math.sin(t*18)*.035*fear,face:fear>.24?"fear":"neutral"};
+ const doc={x:-.62,hip:[-.015,.705-.015*anticipate],shoulder:[.035+.065*reach,1.31-.025*anticipate],head:[.065+.07*reach,1.75+.025*withdraw],left:point([-.24,.82],[-.30,.99],withdraw),right:point([.34,1.05],[.49,1.32],reach),tilt:-.035-.09*reach+.12*withdraw,neckCompress:.010*reach+.006*anticipate,face:"focused"};
+ const pat={x:.62,hip:[.025+.025*flinch,.71-.023*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor+.12*dodge-.07*settle,1.75-.055*flinch-.09*dodge+.05*settle+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25+.06*flinch+tremor,1.38-.035*flinch],fear),right:point([.30,.81],[.34+.08*flinch+tremor+.08*dodge,1.40-.035*flinch+.13*dodge-.08*settle+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+.22*dodge-.15*settle+Math.sin(t*18)*.035*fear,neckCompress:.024*flinch+.012*dodge-.009*settle,face:fear>.24?"fear":"neutral"};
  return {doc,pat,present,fear,flinch,angle:lerp(.78,.02,reach)};
 }
 const canvasTexture=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
@@ -59,14 +59,21 @@ function paint(ctx,p,doctor,t){
  }
  stroke([rs,ra,p.right],sleeve,doctor?.058:.040);
  if(!doctor)ell(...p.right,.046,.043,skin,.014);
- // No exposed neck: oversized head meets raised collar.
+ // Rounded bridge begins inside the collar and ends behind the chin, never floats.
+ const nx=hc[0],chin=hc[1]-.322,base=sy-.018,nw=doctor?.054:.057;
+ const neckGrad=ctx.createLinearGradient(sx-nw,sy,sx+nw+.06,chin+.045);
+ neckGrad.addColorStop(0,"#f3eee8");neckGrad.addColorStop(.65,"#d5cfd2");neckGrad.addColorStop(1,"#a9a5b1");
+ shape(neckGrad,()=>{ctx.moveTo(sx-nw,base);ctx.bezierCurveTo(sx-nw,sy+.045,nx-nw,chin+.018,nx-nw,chin+.065);ctx.quadraticCurveTo(nx,chin+.083,nx+nw,chin+.065);ctx.bezierCurveTo(nx+nw,chin+.020,sx+nw,sy+.04,sx+nw,base);ctx.quadraticCurveTo(sx,base-.022,sx-nw,base);ctx.closePath()},.014);
+ // The lip of the garment covers the lower neck; upper neck is shaded under the chin.
+ ctx.beginPath();ctx.ellipse(nx,chin+.009,nw*.83,.016,0,0,Math.PI*2);ctx.fillStyle="rgba(70,58,76,.22)";ctx.fill();
+ shape(doctor?"#e7ebed":"#77abb7",()=>{ctx.moveTo(sx-.105,sy+.024);ctx.quadraticCurveTo(sx-.064,sy-.011,sx,sy-.018);ctx.quadraticCurveTo(sx+.064,sy-.011,sx+.105,sy+.024);ctx.lineTo(sx+.095,sy-.009);ctx.quadraticCurveTo(sx,sy-.060,sx-.095,sy-.009);ctx.closePath()},.009);
  ctx.save();ctx.translate(...hc);ctx.rotate(p.tilt);
  ell(0,0,.335,.322,grad(0,0,.38,"#fffdf7","#bcb9c5"),.022);
  shape(grad(-.08,.23,.36,"#4b403d","#231e27"),()=>{ctx.moveTo(-.307,.065);ctx.quadraticCurveTo(-.32,.32,-.14,.30);ctx.lineTo(-.19,.355);ctx.quadraticCurveTo(-.05,.33,.015,.30);ctx.lineTo(.09,.35);ctx.lineTo(.145,.284);ctx.quadraticCurveTo(.33,.26,.31,.06);ctx.lineTo(.22,.13);ctx.lineTo(.14,.22);ctx.lineTo(.015,.14);ctx.lineTo(-.10,.22);ctx.lineTo(-.24,.10);ctx.closePath()},.018);
  const fear=p.face==="fear",look=doctor?.022:-.027;
  for(const side of [-1,1]){const x=side*.113;ell(x,-.005,.038,fear?.057:.041,"#ffffff",.008);ell(x+look,-.005,.016,fear?.035:.027,"#22212b",.005);stroke([[x-.042,.078+(fear?.027:0)],[x+.040,.085+(fear?(side===-1?.04:-.005):0)]],"#302a31",.010)}
  if(doctor){ctx.strokeStyle=ink;ctx.lineWidth=.019;ctx.beginPath();ctx.roundRect(-.198,-.072,.16,.15,.024);ctx.roundRect(.038,-.072,.16,.15,.024);ctx.moveTo(-.038,.006);ctx.lineTo(.038,.006);ctx.stroke();}
- if(fear){ell(-.008,-.135,.049,.060,"#452835",.013);ell(.215,-.045,.013,.028,"#7cc9eb",.006)}else{ctx.beginPath();ctx.moveTo(-.046,-.129);ctx.quadraticCurveTo(.006,-.157,.052,-.12);ctx.strokeStyle=ink;ctx.lineWidth=.014;ctx.stroke();}
+ if(fear){ell(-.008,-.135,.053+.010*Math.sin(t*13),.056+.009*Math.cos(t*11),"#452835",.013);ell(.215,-.045,.013,.028,"#7cc9eb",.006)}else{ctx.beginPath();ctx.moveTo(-.046,-.129);ctx.quadraticCurveTo(.006,-.157,.052,-.12);ctx.strokeStyle=ink;ctx.lineWidth=.014;ctx.stroke();}
  ctx.restore();ctx.restore();
 }
 function Actor({p,doctor,t}){
@@ -117,8 +124,8 @@ export function orbitPosition(target,radius,azimuth,elevation){
 }
 function Camera({t,p}){const {camera}=useThree();useLayoutEffect(()=>{
  if(t<.73){
-  const u=ease(t/.73),target=[lerp(.03,.14,u),lerp(1.08,1.22,u),0];
-  camera.position.set(...orbitPosition(target,lerp(6.9,5.7,u),lerp(-.45,.03,u),lerp(.22,.04,u)));camera.lookAt(...target);camera.fov=40;
+  const u=ease(t/.73),target=[lerp(.03,.14,u),lerp(1.16,1.30,u),0];
+  camera.position.set(...orbitPosition(target,lerp(6.9,5.85,u),lerp(-.45,.03,u),lerp(.22,.04,u)));camera.lookAt(...target);camera.fov=40;
  }else if(t<1.17){
   const u=ease((t-.73)/.44),target=[p.doc.x+p.doc.right[0]+.085,p.doc.right[1]+.015,.035];
   camera.position.set(...orbitPosition(target,lerp(2.25,2.03,u),lerp(-.40,.54,u),lerp(.43,.12,u)));camera.lookAt(...target);camera.fov=37;
