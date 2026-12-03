@@ -1,0 +1,56 @@
+name: Sketchfab and Remotion end-to-end test
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sketchfab-e2e.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test actual MCP discovery, search, details, license and GLB
+        id: asset
+        continue-on-error: true
+        env:
+          SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
+        run: node scripts/e2e.mjs
+      - name: Install official Remotion rendering stack
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
+      - name: Render actual Sketchfab GLB or independent baseline
+        env:
+          ASSET_OUTCOME: ${{ steps.asset.outcome }}
+        run: |
+          mkdir -p results public
+          if [ "$ASSET_OUTCOME" = success ]; then
+            COMP=SketchfabGLB
+            OUT=results/sketchfab-preview.mp4
+          else
+            COMP=RendererBaseline
+            OUT=results/renderer-baseline.mp4
+          fi
+          npx remotion render render/smoke.jsx "$COMP" "$OUT" --gl=swangle --concurrency=1 --timeout=120000
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,nb_frames -show_entries format=duration -of json "$OUT" | tee results/video-validation.json
+          node -e 'const v=require("./results/video-validation.json");if(v.streams[0].codec_name!=="h264"||v.streams[0].width!==360||v.streams[0].height!==640||Number(v.format.duration)<0.9)process.exit(1)'
+          echo "RENDER PASS: $COMP"
+      - name: Upload test report and preview only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sketchfab-e2e-report
+          path: |
+            results/e2e-report.json
+            results/video-validation.json
+            results/*.mp4
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Require successful asset integration
+        if: always() && steps.asset.outcome != 'success'
+        run: exit 1
