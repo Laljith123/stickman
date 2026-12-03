@@ -24,8 +24,8 @@ const Track=()=>{const ballast=useMemo(()=>{let seed=19;const r=()=>{seed=(seed*
 const Canyon=()=>{const tex=useMemo(stoneTexture,[]);return <><Box p={[3.8,-.46,-1]} s={[11,.6,34]} c="#c37949" texture={tex}/>{Array.from({length:18},(_,i)=><group key={i}><Box p={[5.3+Math.sin(i)*.45,2.65,-17+i*1.95]} s={[3.8,6.8,2.2]} c={i%2?"#c5754b":"#bb6540"} texture={tex} rot={[0,Math.sin(i)*.11,.06]}/><Box p={[5.4,5.7,-17+i*1.95]} s={[3.4,1.3,2.3]} c="#a54e34" texture={tex}/></group>)}<Box p={[-5,-5.4,-1]} s={[15,.2,50]} c="#326c98"/><Box p={[-12,-2.5,-10]} s={[4,6,30]} c="#a26b51" texture={tex}/>{Array.from({length:20},(_,i)=><group key={i} position={[3.1+Math.sin(i)*.3,0,-16+i*1.6]}><Cyl p={[0,.35,0]} r={.035} h={.7} c="#64513e"/><mesh position={[0,.5,0]} scale={[.15,.26,.15]}><sphereGeometry args={[1,9,8]}/><meshStandardMaterial color="#536e58"/></mesh></group>)}</>};
 const Train=({z})=><group position={[0,.2,z]}><Box p={[0,.43,0]} s={[1.5,.55,3.4]} c="#22383c" metal={.4}/><Cyl p={[0,1.1,.1]} r={.63} h={2.5} c="#243e45" rot={[Math.PI/2,0,0]}/><Cyl p={[0,1.1,1.38]} r={.55} h={.12} c="#182a2e" rot={[Math.PI/2,0,0]}/><Cyl p={[0,1.28,1.5]} r={.19} h={.08} c="#ffe8a0" rot={[Math.PI/2,0,0]}/><pointLight position={[0,1.28,1.75]} color="#ffda85" intensity={12} distance={6}/><Cyl p={[0,1.91,.65]} r={.19} h={.7} c="#1d2d32"/><Box p={[0,1.15,-1.2]} s={[1.55,1.7,.8]} c="#493c30"/><Box p={[0,2.05,-1.2]} s={[1.85,.13,1.08]} c="#24363e"/><Box p={[0,.38,1.78]} s={[1.7,.24,.25]} c="#af422e"/>{[-.85,.85].flatMap(x=>[-1.15,-.2,.75].map((w,i)=><Cyl key={x+":"+i} p={[x,.34,w]} r={.32} h={.15} c="#2b2b2e" rot={[0,0,Math.PI/2]} metal={.65}/>))}{Array.from({length:7},(_,i)=><mesh key={i} position={[.1*Math.sin(i),2.35+i*.43,.5-i*.31]} scale={[.24+i*.08,.27+i*.09,.3+i*.08]}><sphereGeometry args={[1,10,8]}/><meshStandardMaterial color="#46434a" transparent opacity={.48-i*.035}/></mesh>)}</group>;
 // The blade travels along a fixed rail-top plane while its handle follows the actual wrist.
-const Saw=({t,pose,cut})=>{const hand=contact("rest",t,1,"right",pose);return <group position={hand} rotation={[0,0,cut?0:Math.PI/2]}>
- <Box p={[.39,-.105,.025]} s={[.76,.035,.035]} c="#b9b8b2" metal={.9}/>
+const Saw=({t,pose,cut})=>{const hand=contact("rest",t,1,"right",pose);return <group position={hand} rotation={[0,0,(Math.PI/2)*smooth((t-2.6)/.4)]}>
+ <Box p={[.39,-.0836785714285714,.025]} s={[.76,.035,.035]} c="#b9b8b2" metal={.9}/>
  <Box p={[0,.025,.025]} s={[.095,.20,.085]} c="#704a31"/>
  <Box p={[.39,.145,.025]} s={[.78,.048,.05]} c="#33302d"/>
  <Box p={[.77,.025,.025]} s={[.05,.27,.05]} c="#33302d"/>
@@ -45,7 +45,7 @@ const Camera=({t})=>{const {camera}=useThree();useLayoutEffect(()=>{
 const World=({t})=>{
  const cut=t<2.6,retreat=t>=3&&t<4.05;
  const walk=stepPose((t-3)/1.05,-1,2,true);
- const carry=poseAt("hold",0,1),start=poseAt("saw",2.6,1);
+ const carry=stepPose(0,-1,2,true).pose,start=poseAt("saw",2.6,1);
  let pose=cut?poseAt("saw",t,1):t<3?blendPose(start,carry,smooth((t-2.6)/.4)):retreat?walk.pose:blendPose(stepPose(1,-1,2,true).pose,carry,smooth((t-4.05)/.4));
  const actorX=-1.55+(t<3?0:walk.x);
  // The worker remains outside the train's clearance envelope throughout.
