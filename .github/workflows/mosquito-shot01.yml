@@ -1,0 +1,50 @@
+name: Mosquito scene 01 - isolated contact review
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mosquito-shot01.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shot01:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Retrieve previously verified licensed microscope
+        env:
+          SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
+        run: |
+          node scripts/sketchfab.mjs download 2435e338bf7541a4b919e53df50eeeea
+          mkdir -p public results
+          cp assets/2435e338bf7541a4b919e53df50eeeea/model.glb public/microscope.glb
+          cp assets/2435e338bf7541a4b919e53df50eeeea/ATTRIBUTION.json results/attribution.json
+      - name: Install original Remotion and offline voice tools
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
+      - name: Generate short narration
+        run: |
+          espeak-ng -v en-us -s 155 -w /tmp/shot01.wav "This needle hurts."
+          ffmpeg -y -loglevel error -i /tmp/shot01.wav -af 'adelay=80,apad,atrim=duration=2' -ar 48000 public/shot01.wav
+      - name: Render only the opening 60 frames
+        run: |
+          npx remotion render render/scenes/shot01.jsx MosquitoShot01 results/shot01.mp4 --gl=swangle --concurrency=2 --timeout=120000 --codec=h264 --crf=19
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,nb_frames -show_entries format=duration -of json results/shot01.mp4 > results/validation.json
+          node -e 'const v=require("./results/validation.json");const s=v.streams.find(x=>x.codec_type==="video");if(s.width!==720||s.height!==1280||Number(s.nb_frames)!==60||!v.streams.some(x=>x.codec_type==="audio"))process.exit(1)'
+          ffmpeg -v error -i results/shot01.mp4 -f null -
+          ffmpeg -v error -i results/shot01.mp4 -vf 'fps=6,scale=270:480,tile=4x3' -frames:v 1 results/shot01-review.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mosquito-shot01-review
+          path: results/
+          if-no-files-found: warn
+          retention-days: 7
