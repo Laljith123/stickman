@@ -5,6 +5,7 @@ import {useLoader,useThree} from "@react-three/fiber";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as T from "three";
 import story from "./mosquito-full-story.json";
+import captionTimes from "./mosquito-caption-times.json";
 import {ApprovedOpening} from "./scenes/approved-opening.jsx";
 import {Puppet,contact,smooth,mix,poseAt,blendPose,stepPose} from "./puppet-full";
 import assetList from "./asset-config.json";
@@ -57,19 +58,20 @@ const Skin=({p=[0,0,0],dent=0})=><group position={p}>
  {Array.from({length:15},(_,i)=><mesh key={i} position={[-1.85+(i%5)*.89,-.23,-.8+Math.floor(i/5)*.8]}><sphereGeometry args={[.16,12,10]}/><meshStandardMaterial color={i%2?"#d8797a":"#cc6270"}/></mesh>)}
  </group>;
 const Macro=({scene,t,half})=>{
- const q=ease((t-.45)/4.6),v=Math.sin(t*13);
- if(scene===3)return <><Skin dent={q}/><Needle p={[0,1.7-1.55*q,0]} r={.18} len={1.8}/><mesh position={[0,.17,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.3+q*.2,.35+q*.2,48]}/><meshBasicMaterial color="#ff9b72" transparent opacity={q*.7} side={T.DoubleSide}/></mesh></>;
+ const q=ease((t-.25)/4.6),v=Math.sin(t*13);
+ if(scene===3)return <><Skin dent={q}/><Needle p={[0,1.7-1.55*q,0]} r={.18} len={1.8}/>{Array.from({length:8},(_,i)=><mesh key={i} position={[Math.cos(i*Math.PI/4)*(.15+q*.42),.157,Math.sin(i*Math.PI/4)*(.15+q*.42)]} scale={[.08+q*.03,.014,.035]}><sphereGeometry args={[1,12,8]}/><meshStandardMaterial color="#dd8c78" transparent opacity={.65*q}/></mesh>)}<mesh position={[0,.17,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.3+q*.2,.35+q*.2,48]}/><meshBasicMaterial color="#ff9b72" transparent opacity={q*.7} side={T.DoubleSide}/></mesh></>;
  if(scene===4)return t<3?<><Bug p={[0,.05,0]} t={t} size={2.15}/><mesh position={[0,.65,.65]}><torusGeometry args={[.49,.025,12,56]}/><meshBasicMaterial color="#8feaff"/></mesh></>:<group position={[0,.52,0]}>{[-1,0,1].map((k,i)=><group key={k} position={[k*(.29+.48*smooth((t-3)/1.8)),0,0]} rotation={[0,k===-1?Math.PI:0,0]}><Needle p={[0,.05*Math.sin(i+t),0]} len={1.85} r={k===0?.105:.085} jagged={k!==0} steel={k===0?"#ccdae5":"#79aebc"}/></group>)}</group>;
  if(scene===5)return <><Skin dent={q*.3}/><group position={[0,1.28-1.32*q,0]}>{[-1,0,1].map(k=><group key={k} position={[k*.23,0,0]} rotation={[0,k===-1?Math.PI:0,0]}><Needle p={[0,k===0?.11:Math.sin(t*13+k*1.57)*.13,0]} len={1.65} r={.085} jagged={k!==0} steel={k===0?"#d1e3ee":"#7db1c0"}/></group>)}</group></>;
- if(scene===6)return <><Box p={[0,-.3,0]} s={[3.9,.36,2.4]} color="#3b5362" metal={.35}/><Box p={[0,-.07,0]} s={[2.2,.12,1.4]} color="#acc3d3" metal={.8}/>{[-1,0,1].map(k=><Needle key={k} p={[k*(.35+q*.15),.1,0]} r={.09} len={1.5} jagged={k!==0}/>)}<mesh position={[Math.sin(t*2)*1.2,.15,.45]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.15,32]}/><meshBasicMaterial color="#65eaff"/></mesh></>;
- return <><group position={[-1.15,0,0]} scale={[.49,1,.65]}><Skin/><Needle p={[0,1.45-1.35*q,0]} r={.18} len={1.75}/></group><group position={[1.15,0,0]} scale={[.49,1,.65]}><Skin/>{[-1,0,1].map(k=><Needle key={k} p={[k*.24,1.45-1.35*q+Math.sin(t*13+k)*.1,0]} r={.09} len={1.7} jagged={k!==0}/>)}</group></>;
+ if(scene===6)return <><group position={[Math.sin(t*1.2)*.8,1.76+.13*Math.cos(t*2),-.3]}><Box p={[0,.33,0]} s={[.55,.42,.55]} color="#41596c" metal={.55}/><Tube p={[0,0,0]} r={.105} h={.42} color="#c6d5df"/><mesh position={[0,-.23,0]}><coneGeometry args={[.09,.2,18]}/><meshStandardMaterial color="#94e5f1" emissive="#397d98" emissiveIntensity={.6}/></mesh></group><Box p={[0,-.3,0]} s={[3.9,.36,2.4]} color="#3b5362" metal={.35}/><Box p={[0,-.07,0]} s={[2.2,.12,1.4]} color="#acc3d3" metal={.8}/>{[-1,0,1].map(k=><Needle key={k} p={[k*(.35+q*.15),.1,0]} r={.09} len={1.5} jagged={k!==0}/>)}<mesh position={[Math.sin(t*2)*1.2,.15,.45]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.15,32]}/><meshBasicMaterial color="#65eaff"/></mesh></>;
+ return <><group position={[-1.15,0,0]} scale={[.49,1,.65]}><Skin dent={q}/><Needle p={[0,1.45-1.35*q,0]} r={.18} len={1.75}/></group><group position={[1.15,0,0]} scale={[.49,1,.65]}><Skin dent={q*.28}/>{[-1,0,1].map(k=><Needle key={k} p={[k*.24,1.45-1.35*q+Math.sin(t*13+k)*.1,0]} r={.09} len={1.7} jagged={k!==0}/>)}</group></>;
 };
 const Camera=({scene,t,half})=>{const {camera}=useThree();useLayoutEffect(()=>{const macro=scene>=3&&scene<=7;const orbit=(half===0?-.16:.18)+Math.sin(t*.9)*.09;
  if(macro){camera.position.set(orbit*3,2.7+(half?-.15:.35),7.1-(t%3)*.22);camera.lookAt(0,.85,0)}
  else {camera.position.set(orbit*3,2.2+Math.sin(t)*.10,6.5-(t%3)*.15);camera.lookAt(0,1.28,0)}
  camera.updateProjectionMatrix();},[camera,scene,t,half]);return null};
-const HeldSyringe=({t,pose})=><group position={contact("rest",t,1,"right",pose)} rotation={[0,0,Math.PI/2-.10]} scale={.28}><Syringe p={[0,-.55,.015]}/></group>;
-const HeldNeedle=({t,pose})=><group position={contact("rest",t,1,"right",pose)} rotation={[0,0,Math.PI/2-.12]} scale={.40}><Needle p={[0,-.32,.015]} len={.8} r={.045}/></group>;
+const Grip=({radius=.073})=><group><mesh position={[-radius*.65,-.015,0]} scale={[radius*.95,radius*.72,radius*.68]}><sphereGeometry args={[1,18,14]}/><meshToonMaterial color="#eae4df"/></mesh>{[-.75,-.25,.25,.75].map((k,i)=><group key={i} position={[0,k*radius,.027]} rotation={[Math.PI/2,0,0]}><mesh><torusGeometry args={[radius*.95,radius*.22,8,18,Math.PI*1.35]}/><meshToonMaterial color="#f0e9e2"/></mesh><mesh scale={[1.05,1.05,1.12]}><torusGeometry args={[radius*.95,radius*.22,8,18,Math.PI*1.35]}/><meshBasicMaterial color="#26222b" side={T.BackSide}/></mesh></group>)}<mesh position={[-radius*.65,radius*.65,.025]} rotation={[0,0,-.8]}><capsuleGeometry args={[radius*.27,radius*.66,4,8]}/><meshToonMaterial color="#eae4df"/></mesh></group>;
+const HeldSyringe=({t,pose})=><group position={contact("rest",t,1,"right",pose)} rotation={[0,0,Math.PI/2-.10+.11*Math.sin(t*2)]}><group scale={.28}><Syringe p={[0,-.55,.015]}/></group><Grip radius={.072}/></group>;
+const HeldNeedle=({t,pose})=><group position={contact("rest",t,1,"right",pose)} rotation={[0,0,Math.PI/2-.12+.16*Math.sin(t*1.8)]}><group scale={.40}><Needle p={[0,-.32,.015]} len={.8} r={.045}/><Tube p={[0,.30,.015]} r={.12} h={.32} color="#86aebe" metal={.3}/></group><Grip radius={.052}/></group>;
 const Dish=({p})=><group position={p}><mesh position={[0,0,0]}><cylinderGeometry args={[.18,.18,.055,32]}/><meshStandardMaterial color="#c1e6eb" roughness={.20} metalness={.12}/></mesh><mesh position={[0,.033,0]} rotation={[-Math.PI/2,0,0]}><torusGeometry args={[.17,.017,10,40]}/><meshStandardMaterial color="#f3fdff" roughness={.25}/></mesh><Box p={[0,.035,0]} s={[.12,.018,.07]} color="#8c5844"/></group>;
 const CameraV3=({scene,t,half})=>{const {camera}=useThree();useLayoutEffect(()=>{
  const beat=Math.min(2,Math.floor(t/2)),u=smooth((t%2)/2);
@@ -87,39 +89,38 @@ const CameraV3=({scene,t,half})=>{const {camera}=useThree();useLayoutEffect(()=>
  [[0,2.0,8.0,0,1.24,0],[-.9,1.85,5.0,-.94,1.52,0]]
  ][scene];
  const base=beat===0?shot[0]:beat===2?shot[1]:shot[0].map((v,i)=>mix(v,shot[1][i],.55));
- const focus=[base[3],base[4],base[5]],dx=base[0]-focus[0],dz=base[2]-focus[2],a=(beat===1?.12:-.08)+(u-.5)*.18;
- camera.position.set(focus[0]+dx*Math.cos(a)+dz*Math.sin(a),base[1]+u*.12,focus[2]+dz*Math.cos(a)-dx*Math.sin(a)-u*.24);camera.lookAt(...focus);camera.updateProjectionMatrix();
+ const macro=scene>=3&&scene<=7;const focus=[base[3],base[4]+(macro&&beat===2?-.12:0),base[5]],dx=base[0]-focus[0],dz=(base[2]-focus[2])*(macro&&scene!==7?.78:1),a=(beat===1?.22:-.15)+(u-.5)*(macro?.36:.23);
+ camera.position.set(focus[0]+dx*Math.cos(a)+dz*Math.sin(a),base[1]+u*(macro?.23:.12),focus[2]+dz*Math.cos(a)-dx*Math.sin(a)-u*.24);camera.lookAt(...focus);camera.updateProjectionMatrix();
  },[camera,scene,t,half]);return null};
 const World=({scene,local})=>{
  const t=local/30,half=local>=90?1:0,macro=scene>=3&&scene<=7;
  const rest=poseAt("rest",0),hold=poseAt("hold",0),reach=poseAt("reach",0),point=poseAt("point",0),place=poseAt("place",0),recoil=poseAt("recoil",0),celebrate=poseAt("celebrate",0);
  const walk=stepPose(t/1.5,1,2,true);
  const docX=-1.14,patientX=1.14;
- const docPose=scene===0?blendPose(hold,reach,smooth((t-.65)/1.0)*(1-smooth((t-3.5)/1.15))):scene===8?blendPose(hold,point,smooth((t-3.2)/1.2)):blendPose(rest,point,smooth(t/.7)*(1-.48*smooth((t-3.5)/1.6)));
- const reaction=scene===0?blendPose(rest,recoil,smooth((t-1.25)/.65)*(1-smooth((t-4.25)/1.05))):scene===8?blendPose(rest,celebrate,smooth((t-3)/.8)):rest;
+ const docPose=scene===0?blendPose(reach,hold,smooth((t-2)/1.5)):scene===8?blendPose(hold,reach,smooth((t-.35)/1.1)*(1-smooth((t-3.5)/1.3))):blendPose(rest,point,smooth(t/.7)*(1-.48*smooth((t-3.5)/1.6)));if(scene===0||scene===8){docPose.lh=[-80-25*smooth((t-2.4)/.8),225+50*smooth((t-2.7)/.9)];docPose.rh[1]+=10*Math.sin(t*2.4);docPose.lean+=.035*Math.sin(t*1.7);}
+ const reaction=scene===0?blendPose(recoil,rest,smooth((t-2.2)/2.9)):scene===8?blendPose(recoil,rest,smooth((t-1)/2.2)):rest;if(scene===0||scene===8){reaction.lh[1]+=28*Math.sin(t*2.3);reaction.rh[1]-=14*Math.sin(t*1.8);reaction.lean+=.035*Math.sin(t*2);reaction.rf[0]+=18*smooth((t-2)/1.2);}
  const scale=.88, actorX=-1.17+walk.x*scale;
  const endX=-1.17+stepPose(1,1,2,true).x*scale;
  const specimenPose=t<1.5?walk.pose:t<3?blendPose(stepPose(1,1,2,true).pose,place,smooth((t-1.5)/1.5)):blendPose(place,point,smooth((t-3)/.9)*(1-.42*smooth((t-4.6)/1.3)));
- const dishPoint=(pose,x)=>{const h=contact("rest",0,1,"right",pose);return [x+h[0]*scale+.13,h[1]*scale,.025+h[2]*scale]};
+ const dishPoint=(pose,x)=>{const h=contact("rest",0,1,"right",pose);return [x+h[0]*scale+.105,h[1]*scale+.055,.025+h[2]*scale]};
  const fixedDish=dishPoint(place,endX);
  // The object follows the very same wrist solution until the release frame; after that its world pose is frozen.
  const specimen=t<3?dishPoint(specimenPose,actorX):fixedDish;
  const benchTop=fixedDish[1]-.0275;
  return <><color attach="background" args={[palette[scene]]}/><fog attach="fog" args={[palette[scene],12,25]}/><CameraV3 scene={scene} t={t} half={half}/><ambientLight intensity={.36}/><hemisphereLight intensity={.65} color="#c9e2ec" groundColor="#465664"/><directionalLight position={[-4,7,6]} intensity={2.8} color="#fff1db" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-bias={-.0003}/><directionalLight position={[4,4,-5]} intensity={1.75} color="#89cfff"/>
  {macro?<Macro scene={scene} t={t} half={half}/>:<><Lab scene={scene} t={t}/>{has("lab-hood")&&<Asset role="lab-hood" p={[2.95,1.13,-2.38]} size={1.7} rotation={[0,Math.PI,0]}/>}
- {scene===0?<><Puppet kind="patient" position={[patientX,0,.08]} yaw={0} face={t<4.5?"fear":"smile"} pose={reaction} t={t} scale={scale}/><Puppet position={[docX,0,0]} yaw={0} pose={docPose} t={t} scale={scale}><HeldSyringe t={t} pose={docPose}/></Puppet></>
+ {scene===0?<><Puppet kind="patient" position={[patientX,0,.08]} yaw={0} face={t<4.5?"fear":"smile"} pose={reaction} t={t} scale={scale}/><Puppet position={[docX,0,0]} yaw={0} pose={docPose} t={t} scale={scale} held><HeldSyringe t={t} pose={docPose}/></Puppet></>
  :scene===1?<><Puppet kind="patient" position={[-.94,0,0]} yaw={0} face="fear" pose={blendPose(rest,recoil,smooth((t-.5)/.9)*(1-.65*smooth((t-3.7)/1.9)))} t={t} scale={scale}/><Bug p={[1.28-.43*smooth(t/4.5),1.35+Math.sin(t*3.4)*.19,.08+.18*Math.sin(t*1.5)]} t={t} size={.59}/></>
  :scene===2?<><Box p={[fixedDish[0]+.43,benchTop-.07,-.10]} s={[1.16,.14,.64]} color="#d7e4e6"/><Box p={[fixedDish[0]+.69,(benchTop-.14)/2,-.1]} s={[.13,benchTop-.14,.48]} color="#627b88" metal={.25}/><Puppet position={[actorX,0,0]} yaw={0} pose={specimenPose} face={t<3?"work":"smile"} t={t} scale={scale}/><Dish p={specimen}/></>
- :scene===8?<><Puppet kind="patient" position={[patientX,0,.08]} yaw={0} face={t<3?"fear":"smile"} pose={reaction} t={t} scale={scale}/><Puppet position={[docX,0,0]} yaw={0} pose={docPose} t={t} scale={scale}><HeldNeedle t={t} pose={docPose}/></Puppet></>
+ :scene===8?<><Puppet kind="patient" position={[patientX,0,.08]} yaw={0} face={t<3?"fear":"smile"} pose={reaction} t={t} scale={scale}/><Puppet position={[docX,0,0]} yaw={0} pose={docPose} t={t} scale={scale} held><HeldNeedle t={t} pose={docPose}/></Puppet></>
  :<><Puppet position={[-.94,0,0]} yaw={0} pose={blendPose(point,celebrate,smooth((t-3)/.8))} t={t} scale={scale}/><Bug p={[1.08,1.10+smooth(t/4)*.43+Math.sin(t*5)*.10,.08]} t={t} size={.57}/></>}
  </>}
  </>;
 };
 const Film=()=>{const f=useCurrentFrame(),scene=Math.min(9,Math.floor(f/180)),local=f%180,half=local>=90?1:0;
  const pop=interpolate(local%90,[0,8,80,89],[.94,1,1,.97],{extrapolateRight:"clamp"});
- const words=story[scene][half];
- if(f<60)return <><ApprovedOpening/><Audio src={staticFile("narration.wav")} volume={1}/></>;
- return <AbsoluteFill style={{backgroundColor:"#263d4b",fontFamily:"Arial, sans-serif",color:"white"}}>
+ const words=story[scene][local/30 < captionTimes[scene] ? 0 : 1];
+ return <AbsoluteFill><Audio src={staticFile("narration.wav")} volume={1}/>{f<60?<ApprovedOpening/>:<AbsoluteFill style={{backgroundColor:"#263d4b",fontFamily:"Arial, sans-serif",color:"white"}}>
  <ThreeCanvas width={W} height={H} shadows camera={{position:[0,2.2,6.5],fov:47}} gl={{antialias:true,preserveDrawingBuffer:true}}><World scene={scene} local={local}/></ThreeCanvas>
  <AbsoluteFill style={{pointerEvents:"none",background:"linear-gradient(180deg,rgba(9,18,28,.65),transparent 21%,transparent 60%,rgba(6,12,19,.83) 100%)"}}/>
  <div style={{position:"absolute",top:105,left:64,right:64,fontWeight:800,fontSize:33,letterSpacing:2,color:"#d5f2ff",textShadow:"0 3px 8px #172330"}}>{local<55?labels[scene]:""}</div>
@@ -128,6 +129,5 @@ const Film=()=>{const f=useCurrentFrame(),scene=Math.min(9,Math.floor(f/180)),lo
  {scene===7&&<div style={{position:"absolute",top:310,left:50,right:50,display:"flex",justifyContent:"space-around",fontWeight:900,fontSize:43,textShadow:"0 4px 8px black"}}><span>SMOOTH</span><span>COOPERATIVE</span></div>}
  <div style={{position:"absolute",bottom:370,left:85,right:85,textAlign:"center",fontSize:68,lineHeight:1.10,fontWeight:900,letterSpacing:-1,WebkitTextStroke:"3.5px #101722",paintOrder:"stroke fill",textShadow:"0 7px 0 #101722,0 12px 22px #101722",transform:"scale("+pop+")"}}>{words}</div>
  <div style={{position:"absolute",bottom:118,left:0,right:0,textAlign:"center",fontSize:31,fontWeight:800,letterSpacing:5,color:"#a9c6d4"}}>MYTHICAL FACTS</div>
- <Audio src={staticFile("narration.wav")} volume={1}/>
- </AbsoluteFill>};
+ </AbsoluteFill>}</AbsoluteFill>};
 registerRoot(()=> <Composition id="MosquitoShort" component={Film} durationInFrames={1800} fps={FPS} width={W} height={H}/>);

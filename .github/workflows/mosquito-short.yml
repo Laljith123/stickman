@@ -1,8 +1,8 @@
-name: Mosquito full film - approved R13 opening
+name: Mosquito full film - action and narration repair
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/mosquito-short.yml','render/mosquito-full.jsx','render/scenes/approved-opening.jsx','render/puppet-full.jsx','render/mosquito-full-story.json']
+    paths: ['.github/workflows/mosquito-short.yml','render/mosquito-full.jsx','render/scenes/approved-opening.jsx','render/puppet-full.jsx','render/mosquito-full-story.json','scripts/mosquito-audio.mjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,6 +47,7 @@ jobs:
           mkdir -p results/preview
           ffmpeg -v error -i results/mosquito-inspired-needle.mp4 -vf "fps=1/2,scale=180:320,tile=6x5" -frames:v 1 results/preview/all-beats.jpg
           for i in $(seq 0 9); do ffmpeg -v error -ss "$((i*6))" -i results/mosquito-inspired-needle.mp4 -t 6 -vf "fps=2,scale=240:426,tile=4x3" -frames:v 1 "results/preview/chapter-$i.jpg"; done
+          ffmpeg -hide_banner -i results/mosquito-inspired-needle.mp4 -af silencedetect=noise=-40dB:d=0.35 -vn -f null - 2> results/audio-silence-report.txt
           echo "FULL VIDEO VALIDATION PASS"
       - name: Upload final video and supporting credits
         if: always()
@@ -57,6 +58,7 @@ jobs:
             results/mosquito-inspired-needle.mp4
             results/attribution.json
             results/video-validation.json
+            results/audio-silence-report.txt
             results/preview/
           if-no-files-found: warn
           retention-days: 7
