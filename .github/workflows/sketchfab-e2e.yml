@@ -24,10 +24,13 @@ jobs:
         run: node scripts/e2e.mjs
       - name: Install official Remotion rendering stack
         run: npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
+      - name: Install video validation tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Render actual Sketchfab GLB or independent baseline
         env:
           ASSET_OUTCOME: ${{ steps.asset.outcome }}
         run: |
+          set -euo pipefail
           mkdir -p results public
           if [ "$ASSET_OUTCOME" = success ]; then
             COMP=SketchfabGLB
@@ -38,7 +41,9 @@ jobs:
           fi
           npx remotion render render/smoke.jsx "$COMP" "$OUT" --gl=swangle --concurrency=1 --timeout=120000
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,nb_frames -show_entries format=duration -of json "$OUT" | tee results/video-validation.json
-          node -e 'const v=require("./results/video-validation.json");if(v.streams[0].codec_name!=="h264"||v.streams[0].width!==360||v.streams[0].height!==640||Number(v.format.duration)<0.9)process.exit(1)'
+          node -e 'const v=require("./results/video-validation.json");if(v.streams[0].codec_name!=="h264"||v.streams[0].width!==360||v.streams[0].height!==640||Number(v.format.duration)<0.9||Number(v.streams[0].nb_frames)!==24)process.exit(1)'
+          ffmpeg -v error -i "$OUT" -an -f framemd5 results/frame-hashes.txt
+          node -e 'const s=require("fs").readFileSync("results/frame-hashes.txt","utf8");const hashes=s.split("\\n").filter(l=>l&&!l.startsWith("#")).map(l=>l.split(",").at(-1).trim());if(hashes.length!==24||new Set(hashes).size<2)process.exit(1);console.log("MOTION PASS: "+new Set(hashes).size+" distinct frames")'
           echo "RENDER PASS: $COMP"
       - name: Upload test report and preview only
         if: always()
@@ -48,6 +53,7 @@ jobs:
           path: |
             results/e2e-report.json
             results/video-validation.json
+            results/frame-hashes.txt
             results/*.mp4
           if-no-files-found: ignore
           retention-days: 1
