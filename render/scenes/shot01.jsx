@@ -74,7 +74,7 @@ function Actor({p,doctor,t}){
  useEffect(()=>()=>tex.dispose(),[tex]);
  return <group position={[p.x,0,0]}><mesh position={[0,.008,0]} rotation={[-Math.PI/2,0,0]} scale={[.35,.18,1]}><circleGeometry args={[1,48]}/><meshBasicMaterial color="#17222a" transparent opacity={.29} depthWrite={false}/></mesh><mesh position={[0,(700-380)/px,0]}><planeGeometry args={[480/px,760/px]}/><meshBasicMaterial map={tex} alphaTest={.2} toneMapped={false} side={T.DoubleSide}/></mesh></group>;
 }
-const Box=({p,s,c,metal=0,rough=.65})=><mesh position={p}><boxGeometry args={s}/><meshStandardMaterial color={c} roughness={rough} metalness={metal}/></mesh>;
+const Box=({p,s,c,metal=0,rough=.65})=><mesh position={p} castShadow receiveShadow><boxGeometry args={s}/><meshStandardMaterial color={c} roughness={rough} metalness={metal}/></mesh>;
 const Cylinder=({p,r,h,c,metal=0,rot=[0,0,Math.PI/2]})=><mesh position={p} rotation={rot}><cylinderGeometry args={[r,r,h,32]}/><meshStandardMaterial color={c} roughness={.27} metalness={metal}/></mesh>;
 const Finger=({p,rot=0,scale=1})=><group position={p} rotation={[0,0,rot]} scale={scale}>
  <mesh><capsuleGeometry args={[.017,.041,5,12]}/><meshToonMaterial color="#e9e5df"/></mesh>
@@ -102,7 +102,7 @@ const MicroscopeModel=({handle})=>{const g=useLoader(GLTFLoader,staticFile("micr
 const Microscope=()=>{const [h]=useState(()=>delayRender("microscope"));return <Suspense fallback={null}><MicroscopeModel handle={h}/></Suspense>};
 function Room(){
  const texture=useMemo(()=>{const c=canvasTexture(256,256),g=c.getContext("2d");g.fillStyle="#6b808a";g.fillRect(0,0,256,256);let n=19;for(let i=0;i<11000;i++){n=(n*1664525+1013904223)>>>0;const x=n%256;n=(n*1664525+1013904223)>>>0;const y=(n>>>8)%256;g.fillStyle=i%2?"rgba(214,235,239,.09)":"rgba(20,29,38,.12)";g.fillRect(x,y,2,2)}g.strokeStyle="#485f6b";g.lineWidth=3;g.strokeRect(1,1,254,254);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(12,12);return t},[]);
- return <><mesh rotation={[-Math.PI/2,0,0]}><planeGeometry args={[12,12]}/><meshStandardMaterial map={texture} roughness={.58}/></mesh>
+ return <><mesh rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[12,12]}/><meshStandardMaterial map={texture} roughness={.58}/></mesh>
  <Box p={[0,2.6,-3]} s={[9,5.2,.14]} c="#526a78"/><Box p={[-3.3,2.6,-.7]} s={[.14,5.2,5]} c="#3b505e"/>
  {[-2.4,0,2.4].map(x=><group key={x}><Box p={[x,2.56,-2.88]} s={[2.06,1.65,.1]} c="#90a7b4"/><Box p={[x,2.56,-2.80]} s={[1.92,1.51,.06]} c="#3a6175" metal={.18} rough={.23}/><Box p={[x,2.56,-2.74]} s={[.035,1.5,.03]} c="#a2b6c0"/><Box p={[x,2.56,-2.74]} s={[1.9,.035,.03]} c="#a2b6c0"/></group>)}
  <Box p={[.05,.83,-1.98]} s={[4.9,.14,.88]} c="#d1d8d7" rough={.35}/><Box p={[.05,.37,-1.98]} s={[4.5,.76,.74]} c="#405764"/>{[-1.5,-.4,.7,1.8].map(x=><group key={x}><Box p={[x,.50,-1.56]} s={[1.04,.55,.045]} c="#627983"/><Box p={[x,.65,-1.51]} s={[.43,.035,.035]} c="#a8bbc5" metal={.65}/></group>)}
@@ -120,16 +120,16 @@ function Camera({t,p}){const {camera}=useThree();useLayoutEffect(()=>{
   const u=ease(t/.73),target=[lerp(.03,.14,u),lerp(1.08,1.22,u),0];
   camera.position.set(...orbitPosition(target,lerp(6.9,5.7,u),lerp(-.45,.03,u),lerp(.22,.04,u)));camera.lookAt(...target);camera.fov=40;
  }else if(t<1.17){
-  const u=ease((t-.73)/.44),target=[p.doc.x+p.doc.right[0]+.12,p.doc.right[1],.035];
-  camera.position.set(...orbitPosition(target,lerp(1.75,1.38,u),lerp(-.30,.47,u),lerp(.38,.14,u)));camera.lookAt(...target);camera.fov=37;
+  const u=ease((t-.73)/.44),target=[p.doc.x+p.doc.right[0]+.085,p.doc.right[1]+.015,.035];
+  camera.position.set(...orbitPosition(target,lerp(2.25,2.03,u),lerp(-.40,.54,u),lerp(.43,.12,u)));camera.lookAt(...target);camera.fov=37;
  }else{
   const u=ease((t-1.17)/.83),h=headCenter(p.pat),target=[p.pat.x+h[0]-.07,h[1]-.15,0];
   camera.position.set(...orbitPosition(target,lerp(3.8,2.85,u),lerp(.58,.22,u),lerp(-.10,.12,u)));camera.lookAt(...target);camera.fov=40;
  }
  camera.updateProjectionMatrix()},[camera,t,p]);return null;}
-function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t} p={p}/><ambientLight intensity={.40}/><hemisphereLight intensity={.85} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={3.1} color="#fff1d4"/><directionalLight position={[3,3,-2]} intensity={2.0} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
+function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t} p={p}/><ambientLight intensity={.40}/><hemisphereLight intensity={.85} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={3.1} color="#fff1d4" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-.0002}/><directionalLight position={[3,3,-2]} intensity={2.0} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
 const Film=()=>{const t=useCurrentFrame()/FPS;return <AbsoluteFill style={{fontFamily:"Arial,sans-serif",backgroundColor:"#384f60"}}>
- <ThreeCanvas width={W} height={H} camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
+ <ThreeCanvas width={W} height={H} shadows camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
  <AbsoluteFill style={{background:"linear-gradient(180deg,rgba(8,13,20,.24),transparent 20%,transparent 70%,rgba(8,13,20,.38))"}}/>
  <div style={{position:"absolute",bottom:218,left:40,right:40,textAlign:"center",fontSize:57,fontWeight:900,color:"white",WebkitTextStroke:"3px #171b22",paintOrder:"stroke fill",textShadow:"0 4px 6px #15191f"}}>{t<.78?"THIS NEEDLE": "HURTS."}</div>
  <Audio src={staticFile("shot01.wav")}/>
