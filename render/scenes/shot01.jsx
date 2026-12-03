@@ -59,7 +59,7 @@ function Actor({p,doctor,t}){
 }
 const Box=({p,s,c,metal=0,rough=.65})=><mesh position={p}><boxGeometry args={s}/><meshStandardMaterial color={c} roughness={rough} metalness={metal}/></mesh>;
 const Cylinder=({p,r,h,c,metal=0,rot=[0,0,Math.PI/2]})=><mesh position={p} rotation={rot}><cylinderGeometry args={[r,r,h,32]}/><meshStandardMaterial color={c} roughness={.27} metalness={metal}/></mesh>;
-const Grip=()=> <group position={[0,0,.075]}><mesh><circleGeometry args={[.049,32]}/><meshBasicMaterial color={ink}/></mesh><mesh position={[0,0,.002]}><circleGeometry args={[.040,32]}/><meshBasicMaterial color="#e6e4e8"/></mesh>{[-.015,.006,.025].map((x,i)=><mesh key={i} position={[x,.004,.004]}><planeGeometry args={[.005,.042]}/><meshBasicMaterial color="#a9a6b0"/></mesh>)}</group>;
+const Grip=()=>{const tex=useMemo(()=>{const c=canvasTexture(256,256),g=c.getContext("2d");g.translate(128,128);g.lineJoin="round";g.lineCap="round";const fill=g.createLinearGradient(0,-60,0,70);fill.addColorStop(0,"#fffdf7");fill.addColorStop(1,"#b7b8c4");g.beginPath();g.moveTo(-55,62);g.quadraticCurveTo(-77,38,-59,9);g.lineTo(-52,-25);g.quadraticCurveTo(-62,-55,-43,-64);g.quadraticCurveTo(-20,-72,-13,-48);g.lineTo(-8,-12);for(let j=0;j<3;j++){const x=-6+j*21;g.quadraticCurveTo(x+6,-37,x+18,-24);g.lineTo(x+20,14)}g.quadraticCurveTo(68,47,29,61);g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=ink;g.lineWidth=7;g.stroke();g.lineWidth=4;g.strokeStyle="#777581";for(let j=0;j<3;j++){g.beginPath();g.moveTo(-8+j*21,-15);g.quadraticCurveTo(4+j*21,7,-2+j*21,25);g.stroke()}const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx},[]);return <mesh position={[0,0,.073]}><planeGeometry args={[.145,.145]}/><meshBasicMaterial map={tex} alphaTest={.3} toneMapped={false}/></mesh>};
 const Syringe=({p,angle})=><group position={[p.x+p.right[0],p.right[1],.035]} rotation={[0,0,angle]}>
  <Cylinder p={[.055,0,0]} r={.059} h={.25} c="#d8e7ed" metal={.15}/>
  <Cylinder p={[.055,0,0]} r={.036} h={.19} c="#68b6cc" metal={.1}/>
@@ -84,7 +84,7 @@ function Room(){
  <Box p={[-1.55,.10,1.0]} s={[.54,.18,.5]} c="#374c5a"/><Box p={[-1.55,.45,1.0]} s={[.12,.7,.12]} c="#6b8794" metal={.6}/>
  </>;
 }
-function Camera({t}){const {camera}=useThree();useLayoutEffect(()=>{const u=ease(t/2);camera.position.set(lerp(.04,-.04,u),lerp(1.31,1.55,u),lerp(6.15,5.15,u));camera.lookAt(.10,lerp(1.20,1.35,u),0);camera.updateProjectionMatrix()},[camera,t]);return null;}
+function Camera({t}){const {camera}=useThree();useLayoutEffect(()=>{const u=ease(t/2);camera.position.set(lerp(-.72,-.28,u),lerp(1.42,1.62,u),lerp(6.0,5.15,u));camera.lookAt(.08,lerp(1.25,1.40,u),0);camera.updateProjectionMatrix()},[camera,t]);return null;}
 function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t}/><ambientLight intensity={.7}/><hemisphereLight intensity={1.1} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={2.5} color="#fff1d4"/><directionalLight position={[3,3,-2]} intensity={1.5} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
 const Film=()=>{const t=useCurrentFrame()/FPS;return <AbsoluteFill style={{fontFamily:"Arial,sans-serif",backgroundColor:"#384f60"}}>
  <ThreeCanvas width={W} height={H} camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
