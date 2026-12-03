@@ -1,8 +1,8 @@
-name: Mosquito scene 01 - isolated contact review
+name: Mosquito scene 01 - repaired pose review
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/mosquito-shot01.yml']
+    paths: ['.github/workflows/mosquito-shot01.yml','render/scenes/shot01.jsx']
   workflow_dispatch:
 permissions:
   contents: read
