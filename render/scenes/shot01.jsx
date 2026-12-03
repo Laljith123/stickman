@@ -19,8 +19,8 @@ function joint(a,b,l1,l2,sign){
 }
 export function poses(t){
  const present=ease((t-.03)/.72),fear=ease((t-.52)/.45),recover=ease((t-1.26)/.74),flinch=fear*(1-.25*recover);
- const doc={x:-.65,hip:[-.015,.71],shoulder:[.035,1.31],head:[.065,1.75],left:[-.25,.98],right:point([.30,1.09],[.47,1.33],present),tilt:-.035,face:"focused"};
- const pat={x:.66,hip:[.025+.03*flinch,.71-.04*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch,1.75-.055*flinch],left:point([-.23,.96],[-.18+.06*flinch,1.49-.035*flinch],fear),right:point([.25,.96],[.36+.06*flinch,1.47-.035*flinch],fear),tilt:-.02+.15*flinch,face:fear>.24?"fear":"neutral"};
+ const doc={x:-.62,hip:[-.015,.71],shoulder:[.035,1.31],head:[.065,1.75],left:[-.24,.82],right:point([.34,1.05],[.47,1.30],present),tilt:-.035,face:"focused"};
+ const pat={x:.62,hip:[.025+.025*flinch,.71-.023*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch,1.75-.055*flinch],left:point([-.30,.81],[-.25+.06*flinch,1.38-.035*flinch],fear),right:point([.30,.81],[.34+.08*flinch,1.40-.035*flinch],fear),tilt:-.02+.15*flinch,face:fear>.24?"fear":"neutral"};
  return {doc,pat,present,fear,flinch,angle:lerp(.78,.02,present)};
 }
 const canvasTexture=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
@@ -32,9 +32,9 @@ function paint(ctx,p,doctor,t){
  const grad=(x,y,r,a,b)=>{const g=ctx.createRadialGradient(x-r*.32,y+r*.35,.005,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
  const [hx,hy]=p.hip,[sx,sy]=p.shoulder;const skin=grad(p.head[0],p.head[1],.34,"#fffdf6","#c2c3d0");
  const legs=[[-1,-.15],[1,.15]];
- for(const [s,x] of legs){const a=[hx+s*.10,hy],b=[x,.045];const k=joint(a,b,.36,.35,s);stroke([a,k,b],"#333441",.028);ell(x+s*.019,.033,.082,.026,"#242832",.012)}
+ for(const [s,x] of legs){const a=[hx+s*.10,hy],b=[x,.045];const k=joint(a,b,.34,.34,s);stroke([a,k,b],"#333441",.028);ell(x+s*.019,.033,.082,.026,"#242832",.012)}
  const ls=[sx-.16,sy-.035],rs=[sx+.16,sy-.035];
- const la=joint(ls,p.left,.265,.275,-1),ra=joint(rs,p.right,.265,.275,1);
+ const la=joint(ls,p.left,.265,.275,doctor?-1:1),ra=joint(rs,p.right,.265,.275,-1);
  const sleeve=doctor?"#cbd5dd":"#2d4859";
  stroke([ls,la,p.left],sleeve,doctor?.058:.040);ell(...p.left,.046,.043,skin,.014);
  const torso=grad(sx,sy,.65,doctor?"#edf0ed":"#5c98ac",doctor?"#a6b0bc":"#2c4c62");
@@ -72,7 +72,7 @@ const Syringe=({p,angle})=><group position={[p.x+p.right[0],p.right[1],.035]} ro
  {[.04,.08,.12,.16].map((x,i)=><Box key={i} p={[x,.032,.056]} s={[.007,.026,.005]} c="#3d6575"/>)}
  <Grip/>
  </group>;
-const MicroscopeModel=({handle})=>{const g=useLoader(GLTFLoader,staticFile("microscope.glb"));useLayoutEffect(()=>{continueRender(handle)},[handle]);const obj=useMemo(()=>{const o=g.scene.clone(true);o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());return {o,c,y:b.min.y,k:.86/Math.max(s.x,s.y,s.z)}},[g]);return <group position={[.9,.94,-1.8]} scale={obj.k}><group position={[-obj.c.x,-obj.y,-obj.c.z]}><primitive object={obj.o}/></group></group>};
+const MicroscopeModel=({handle})=>{const g=useLoader(GLTFLoader,staticFile("microscope.glb"));useLayoutEffect(()=>{continueRender(handle)},[handle]);const obj=useMemo(()=>{const o=g.scene.clone(true);o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());return {o,c,y:b.min.y,k:.86/Math.max(s.x,s.y,s.z)}},[g]);return <group position={[-1.55,.94,-1.8]} scale={obj.k}><group position={[-obj.c.x,-obj.y,-obj.c.z]}><primitive object={obj.o}/></group></group>};
 const Microscope=()=>{const [h]=useState(()=>delayRender("microscope"));return <Suspense fallback={null}><MicroscopeModel handle={h}/></Suspense>};
 function Room(){
  const texture=useMemo(()=>{const c=canvasTexture(256,256),g=c.getContext("2d");g.fillStyle="#6b808a";g.fillRect(0,0,256,256);let n=19;for(let i=0;i<11000;i++){n=(n*1664525+1013904223)>>>0;const x=n%256;n=(n*1664525+1013904223)>>>0;const y=(n>>>8)%256;g.fillStyle=i%2?"rgba(214,235,239,.09)":"rgba(20,29,38,.12)";g.fillRect(x,y,2,2)}g.strokeStyle="#485f6b";g.lineWidth=3;g.strokeRect(1,1,254,254);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(12,12);return t},[]);
@@ -84,12 +84,12 @@ function Room(){
  <Box p={[-1.55,.10,1.0]} s={[.54,.18,.5]} c="#374c5a"/><Box p={[-1.55,.45,1.0]} s={[.12,.7,.12]} c="#6b8794" metal={.6}/>
  </>;
 }
-function Camera({t}){const {camera}=useThree();useLayoutEffect(()=>{const u=ease(t/2);camera.position.set(lerp(.04,-.04,u),lerp(1.25,1.34,u),lerp(6.25,5.85,u));camera.lookAt(.10,1.23,0);camera.updateProjectionMatrix()},[camera,t]);return null;}
+function Camera({t}){const {camera}=useThree();useLayoutEffect(()=>{const u=ease(t/2);camera.position.set(lerp(.04,-.04,u),lerp(1.31,1.55,u),lerp(6.15,5.15,u));camera.lookAt(.10,lerp(1.20,1.35,u),0);camera.updateProjectionMatrix()},[camera,t]);return null;}
 function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t}/><ambientLight intensity={.7}/><hemisphereLight intensity={1.1} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={2.5} color="#fff1d4"/><directionalLight position={[3,3,-2]} intensity={1.5} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
 const Film=()=>{const t=useCurrentFrame()/FPS;return <AbsoluteFill style={{fontFamily:"Arial,sans-serif",backgroundColor:"#384f60"}}>
  <ThreeCanvas width={W} height={H} camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
  <AbsoluteFill style={{background:"linear-gradient(180deg,rgba(8,13,20,.24),transparent 20%,transparent 70%,rgba(8,13,20,.38))"}}/>
- <div style={{position:"absolute",bottom:205,left:40,right:40,textAlign:"center",fontSize:48,fontWeight:900,color:"white",WebkitTextStroke:"3px #171b22",paintOrder:"stroke fill",textShadow:"0 4px 6px #15191f"}}>{t<.78?"THIS NEEDLE": "HURTS."}</div>
+ <div style={{position:"absolute",bottom:210,left:40,right:40,textAlign:"center",fontSize:56,fontWeight:900,color:"white",WebkitTextStroke:"3px #171b22",paintOrder:"stroke fill",textShadow:"0 4px 6px #15191f"}}>{t<.78?"THIS NEEDLE": "HURTS."}</div>
  <Audio src={staticFile("shot01.wav")}/>
  </AbsoluteFill>};
 registerRoot(()=> <Composition id="MosquitoShot01" component={Film} durationInFrames={60} fps={FPS} width={W} height={H}/>);
