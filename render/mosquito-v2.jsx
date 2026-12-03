@@ -1,5 +1,5 @@
-import React,{useMemo,useEffect,useLayoutEffect,Suspense} from "react";
-import {AbsoluteFill,Audio,Composition,registerRoot,staticFile,useCurrentFrame,interpolate} from "remotion";
+import React,{useMemo,useEffect,useLayoutEffect,useState,Suspense} from "react";
+import {AbsoluteFill,Audio,Composition,registerRoot,staticFile,useCurrentFrame,interpolate,delayRender,continueRender} from "remotion";
 import {ThreeCanvas} from "@remotion/three";
 import {useLoader,useThree} from "@react-three/fiber";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -14,13 +14,14 @@ const palette=["#a5c8da","#9cb5c4","#b4c2c9","#7a2937","#174650","#154d57","#507
 const labels=["THE STRANGEST INSPIRATION","NATURE'S MICRO-TOOLS","JAPAN • KANSAI UNIVERSITY","ONE SMOOTH NEEDLE","THREE KEY MOUTHPARTS","ALTERNATING MOVEMENT","BIOMIMICRY","ARTIFICIAL SKIN TEST","A PROMISING PROTOTYPE","NATURE IS AN ENGINEER"];
 const Box=({p,s,color,metal=0,rough=.65})=><mesh position={p} castShadow receiveShadow><boxGeometry args={s}/><meshStandardMaterial color={color} metalness={metal} roughness={rough}/></mesh>;
 const Tube=({p,r=.1,h=1,color="#bec9d2",metal=.5,rotation=[0,0,0]})=><mesh position={p} rotation={rotation}><cylinderGeometry args={[r,r,h,24]}/><meshStandardMaterial color={color} metalness={metal} roughness={.28}/></mesh>;
-const LoadedAsset=({role,p=[0,0,0],size=1,rotation=[0,0,0]})=>{
+const LoadedAsset=({role,p=[0,0,0],size=1,rotation=[0,0,0],handle})=>{
  const gltf=useLoader(GLTFLoader,staticFile(role+".glb"));
+ useLayoutEffect(()=>{continueRender(handle)},[handle]);
  const o=useMemo(()=>{const obj=gltf.scene.clone(true);obj.updateMatrixWorld(true);const box=new T.Box3().setFromObject(obj);const b=box.getSize(new T.Vector3());return {obj,scale:size/Math.max(b.x,b.y,b.z),center:box.getCenter(new T.Vector3()),bottom:box.min.y}},[gltf,size]);
  return <group position={p} rotation={rotation}><group scale={o.scale}><group position={[-o.center.x,-o.bottom,-o.center.z]}><primitive object={o.obj}/></group></group></group>;
 };
 // Each model has its own suspense boundary; a late model can no longer blank a whole shot.
-const Asset=props=><Suspense fallback={null}><LoadedAsset {...props}/></Suspense>;
+const Asset=props=>{const [handle]=useState(()=>delayRender("Load licensed model "+props.role));return <Suspense fallback={null}><LoadedAsset {...props} handle={handle}/></Suspense>};
 const has=role=>assetList.some(a=>a.role===role);
 const Needle=({p=[0,0,0],len=1.7,r=.07,jagged=false,steel="#c2d4e2"})=><group position={p}>
  <Tube p={[0,len/2,0]} r={r} h={len} color={steel}/>
