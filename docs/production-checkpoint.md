@@ -36,3 +36,5 @@
 
 
 2026-12-03 — OWNER ACCEPTANCE OVERRIDE: user explicitly said to stop opening iterations and make the full 60-second video. R13 opening run 47144189145, artifact 15746081821, source ba8e9b24664d2a1f5c95139f4b7698f905b45118 accepted as good enough by owner, not a claim of perfect QA. Preserve R13 source. Full-film assembly based on existing V4 story/rig with native 1080x1920 R13 opening, new 2-second world-space camera beats, lab set dressing, updated neck/clothes, narration synchronized. Use actual full-film artifact to review entire cut and fix blocking issues only. No final video verified yet; no actual ray tracing; EffectCraft full-film postprocessing pending. Automation prompt updated to supersede isolated opening iteration and stop only on verified full delivery.
+
+Full-film source commit 9785d7807e7fae54f65af7f6591ba995a32c5960; workflow .github/workflows/mosquito-short.yml now points to render/mosquito-full.jsx. [{"id":47146779945,"status":"in_progress","conclusion":null}] Full 1800-frame render and review pending; inspect artifact contact sheets and decoded video, then fix only blocking issues. R13 opening preserved independently.
