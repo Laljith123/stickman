@@ -20,11 +20,11 @@ function joint(a,b,l1,l2,sign){
  return [a[0]+ux*along-uy*h*sign,a[1]+uy*along+ux*h*sign];
 }
 export function poses(t){
- const present=ease((t-.02)/.58),fear=ease((t-.37)/.40),withdraw=ease((t-1.08)/.75);
+ const present=ease((t-.02)/.58),fear=ease((t-.23)/.42),withdraw=ease((t-1.08)/.75);
  const tremor=Math.sin(t*33)*.013*fear, flinch=fear*(1-.22*withdraw), dodge=ease((t-1.04)/.40), settle=ease((t-1.48)/.48);
  const reach=present*(1-.72*withdraw),anticipate=Math.sin(Math.PI*ease(t/.35));
- const doc={x:-.62,hip:[-.015,.705-.015*anticipate],shoulder:[.035+.065*reach,1.31-.025*anticipate],head:[.065+.07*reach,1.75+.025*withdraw],left:point([-.24,.82],[-.30,.99],withdraw),right:point([.34,1.05],[.49,1.32],reach),tilt:-.035-.09*reach+.12*withdraw,neckCompress:.010*reach+.006*anticipate,face:"focused"};
- const pat={x:.62,hip:[.025+.065*flinch+.045*dodge,.71-.045*flinch-.018*dodge],step:.10*dodge,shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor+.12*dodge-.07*settle,1.75-.055*flinch-.09*dodge+.05*settle+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25-.045*dodge+.12*settle+tremor,1.38-.035*flinch-.26*settle],fear),right:point([.30,.81],[.34+.08*flinch+tremor+.08*dodge,1.40-.035*flinch-.08*dodge-.03*settle+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+.22*dodge-.15*settle+Math.sin(t*18)*.035*fear,neckCompress:.024*flinch+.012*dodge-.009*settle,face:fear>.24?"fear":"neutral"};
+ const doc={x:-.62,hip:[-.015,.774-.012*anticipate],shoulder:[.035+.065*reach,1.31-.025*anticipate],head:[.065+.07*reach,1.75+.025*withdraw],left:point([-.24,.82],[-.30,.99],withdraw),right:point([.34,1.05],[.49,1.32],reach),tilt:-.035-.09*reach+.12*withdraw,neckCompress:.010*reach+.006*anticipate,face:"focused"};
+ const pat={x:.62,hip:[.012+.038*flinch+.046*dodge,.774-.023*flinch-.013*dodge+.013*settle],step:.10*dodge,lift:.058*Math.sin(Math.PI*dodge),shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor+.12*dodge-.07*settle,1.75-.055*flinch-.09*dodge+.05*settle+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25-.045*dodge+.12*settle+tremor,1.38-.035*flinch-.26*settle],fear),right:point([.30,.81],[.34+.08*flinch+tremor+.08*dodge,1.40-.035*flinch-.08*dodge-.15*settle+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+.22*dodge-.15*settle+Math.sin(t*18)*.035*fear,neckCompress:.024*flinch+.012*dodge-.009*settle,face:fear>.24?"fear":"neutral"};
  return {doc,pat,present,fear,flinch,angle:lerp(.78,.02,reach)};
 }
 const canvasTexture=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
@@ -35,8 +35,8 @@ function paint(ctx,p,doctor,t){
  const stroke=(pts,color,w)=>{ctx.beginPath();ctx.moveTo(...pts[0]);pts.slice(1).forEach(q=>ctx.lineTo(...q));ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=ink;ctx.lineWidth=w+.024;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()};
  const grad=(x,y,r,a,b)=>{const g=ctx.createRadialGradient(x-r*.32,y+r*.35,.005,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
  const [hx,hy]=p.hip,[sx,sy]=p.shoulder;const hc=headCenter(p);const skin=grad(hc[0],hc[1],.34,"#fffdf6","#c2c3d0");
- const legs=[[-1,-.15],[1,.15+(p.step||0)]];
- for(const [s,x] of legs){const a=[hx+s*.10,hy],b=[x,.045];const k=joint(a,b,.37,.37,s);stroke([a,k,b],doctor?"#414754":"#283747",.050);stroke([a,point(a,k,.83)],doctor?"#68717c":"#43556b",.012);ell(x+s*.019,.033,.082,.026,"#242832",.012)}
+ const legs=[[-1,-.115,0],[1,.115+(p.step||0),p.lift||0]];
+ for(const [s,x,lift] of legs){const a=[hx+s*.085,hy],b=[x,.045+lift];const k=joint(a,b,.37,.37,s);stroke([a,k,b],doctor?"#414754":"#283747",.050);stroke([a,point(a,k,.83)],doctor?"#68717c":"#43556b",.012);ell(x+s*.019,.033+lift,.082,.026,"#242832",.012)}
  const ls=[sx-.16,sy-.035],rs=[sx+.16,sy-.035];
  const la=joint(ls,p.left,.265,.275,doctor?-1:1),ra=joint(rs,p.right,.265,.275,-1);
  const sleeve=doctor?"#cbd5dd":"#2d4859";
@@ -82,7 +82,7 @@ function Actor({p,doctor,t}){
  useEffect(()=>()=>tex.dispose(),[tex]);
  return <group position={[p.x,0,0]}><mesh position={[0,.008,0]} rotation={[-Math.PI/2,0,0]} scale={[.35,.18,1]}><circleGeometry args={[1,48]}/><meshBasicMaterial color="#17222a" transparent opacity={.29} depthWrite={false}/></mesh><mesh position={[0,(700-380)/px,0]}><planeGeometry args={[480/px,760/px]}/><meshBasicMaterial map={tex} alphaTest={.2} toneMapped={false} side={T.DoubleSide}/></mesh></group>;
 }
-const Box=({p,s,c,metal=0,rough=.65})=><mesh position={p} castShadow receiveShadow><boxGeometry args={s}/><meshStandardMaterial color={c} roughness={rough} metalness={metal}/></mesh>;
+const Box=({p,s,c,metal=0,rough=.65,shadow=true})=><mesh position={p} castShadow={shadow} receiveShadow><boxGeometry args={s}/><meshStandardMaterial color={c} roughness={rough} metalness={metal}/></mesh>;
 const Cylinder=({p,r,h,c,metal=0,rot=[0,0,Math.PI/2]})=><mesh position={p} rotation={rot}><cylinderGeometry args={[r,r,h,32]}/><meshStandardMaterial color={c} roughness={.27} metalness={metal}/></mesh>;
 const Finger=({p,rot=0,scale=1})=><group position={p} rotation={[0,0,rot]} scale={scale}>
  <mesh><capsuleGeometry args={[.017,.041,5,12]}/><meshToonMaterial color="#e9e5df"/></mesh>
@@ -106,21 +106,21 @@ const Syringe=({p,angle})=><group position={[p.x+p.right[0],p.right[1],.035]} ro
  {[.04,.08,.12,.16].map((x,i)=><Box key={i} p={[x,.032,.056]} s={[.007,.026,.005]} c="#3d6575"/>)}
  <Grip/>
  </group>;
-const MicroscopeModel=({handle})=>{const g=useLoader(GLTFLoader,staticFile("microscope.glb"));useLayoutEffect(()=>{continueRender(handle)},[handle]);const obj=useMemo(()=>{const o=g.scene.clone(true);o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());return {o,c,y:b.min.y,k:.86/Math.max(s.x,s.y,s.z)}},[g]);return <group position={[-1.55,.94,-1.8]} scale={obj.k}><group position={[-obj.c.x,-obj.y,-obj.c.z]}><primitive object={obj.o}/></group></group>};
+const MicroscopeModel=({handle})=>{const g=useLoader(GLTFLoader,staticFile("microscope.glb"));useLayoutEffect(()=>{continueRender(handle)},[handle]);const obj=useMemo(()=>{const o=g.scene.clone(true);o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());return {o,c,y:b.min.y,k:.86/Math.max(s.x,s.y,s.z)}},[g]);return <group position={[-1.32,.94,-1.64]} scale={obj.k}><group position={[-obj.c.x,-obj.y,-obj.c.z]}><primitive object={obj.o}/></group></group>};
 const Microscope=()=>{const [h]=useState(()=>delayRender("microscope"));return <Suspense fallback={null}><MicroscopeModel handle={h}/></Suspense>};
-function Room(){
+function Room({t}){
  const texture=useMemo(()=>{const c=canvasTexture(256,256),g=c.getContext("2d");g.fillStyle="#6b808a";g.fillRect(0,0,256,256);let n=19;for(let i=0;i<11000;i++){n=(n*1664525+1013904223)>>>0;const x=n%256;n=(n*1664525+1013904223)>>>0;const y=(n>>>8)%256;g.fillStyle=i%2?"rgba(214,235,239,.09)":"rgba(20,29,38,.12)";g.fillRect(x,y,2,2)}g.strokeStyle="#485f6b";g.lineWidth=3;g.strokeRect(1,1,254,254);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(12,12);return t},[]);
  return <><mesh rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[12,12]}/><meshStandardMaterial map={texture} roughness={.58}/></mesh>
- <Box p={[0,2.6,-3]} s={[9,5.2,.14]} c="#526a78"/><Box p={[-3.3,2.6,-.7]} s={[.14,5.2,5]} c="#3b505e"/>
- {[-2.4,0,2.4].map(x=><group key={x}><Box p={[x,2.56,-2.88]} s={[2.06,1.65,.1]} c="#90a7b4"/><Box p={[x,2.56,-2.80]} s={[1.92,1.51,.06]} c="#3a6175" metal={.18} rough={.23}/><Box p={[x,2.56,-2.74]} s={[.035,1.5,.03]} c="#a2b6c0"/><Box p={[x,2.56,-2.74]} s={[1.9,.035,.03]} c="#a2b6c0"/></group>)}
+ <Box p={[0,2.6,-3]} s={[9,5.2,.14]} c="#526a78" shadow={false}/><Box p={[-3.3,2.6,-.7]} s={[.14,5.2,5]} c="#3b505e" shadow={false}/>
+ {[-2.4,0,2.4].map(x=><group key={x}><Box p={[x,2.56,-2.88]} s={[2.06,1.65,.1]} c="#90a7b4" shadow={false}/><Box p={[x,2.56,-2.80]} s={[1.92,1.51,.06]} c="#3a6175" metal={.18} rough={.23} shadow={false}/><Box p={[x,2.56,-2.74]} s={[.035,1.5,.03]} c="#a2b6c0" shadow={false}/><Box p={[x,2.56,-2.74]} s={[1.9,.035,.03]} c="#a2b6c0" shadow={false}/></group>)}
  <Box p={[.05,.83,-1.98]} s={[4.9,.14,.88]} c="#d1d8d7" rough={.35}/><Box p={[.05,.37,-1.98]} s={[4.5,.76,.74]} c="#405764"/>{[-1.5,-.4,.7,1.8].map(x=><group key={x}><Box p={[x,.50,-1.56]} s={[1.04,.55,.045]} c="#627983"/><Box p={[x,.65,-1.51]} s={[.43,.035,.035]} c="#a8bbc5" metal={.65}/></group>)}
- <Box p={[2.95,2.5,-1.5]} s={[.14,5,3]} c="#3e5663"/><Box p={[1.75,1.83,-2.78]} s={[.92,.12,.52]} c="#b7c6cc"/>{[0,1,2].map(i=><Box key={i} p={[1.48+i*.26,2.04,-2.71]} s={[.18,.34,.21]} c={i===1?"#d49b58":"#788e98"}/>)}<Box p={[-.9,3.35,-1.6]} s={[1.4,.065,.48]} c="#c6dce1"/><mesh position={[-.9,3.30,-1.6]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[1.35,.44]}/><meshBasicMaterial color="#e0f7ff" /></mesh><Box p={[-2.4,.93,1.65]} s={[1.2,.10,.9]} c="#b6c8cc"/><Box p={[-2.4,.42,1.65]} s={[1.0,.84,.75]} c="#344c59"/><Microscope/>{Array.from({length:5},(_,i)=><Cylinder key={i} p={[-1.22+i*.12,1.06,-1.78]} r={.046} h={.25} rot={[0,0,0]} c={i%2?"#4593a7":"#b5d3dc"}/>)}
+ <Box p={[2.95,2.5,-1.5]} s={[.14,5,3]} c="#3e5663" shadow={false}/><Box p={[1.75,1.83,-2.78]} s={[.92,.12,.52]} c="#b7c6cc"/>{[0,1,2].map(i=><Box key={i} p={[1.48+i*.26,2.04,-2.71]} s={[.18,.34,.21]} c={i===1?"#d49b58":"#788e98"}/>)}<Box p={[-.9,3.35,-1.6]} s={[1.4,.065,.48]} c="#c6dce1"/><mesh position={[-.9,3.30,-1.6]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[1.35,.44]}/><meshBasicMaterial color="#e0f7ff" /></mesh><Box p={[-2.4,.93,1.65]} s={[1.2,.10,.9]} c="#b6c8cc"/><Box p={[-2.4,.42,1.65]} s={[1.0,.84,.75]} c="#344c59"/><Microscope/>{Array.from({length:5},(_,i)=><Cylinder key={i} p={[-1.22+i*.12,1.06,-1.78]} r={.046} h={.25} rot={[0,0,0]} c={i%2?"#4593a7":"#b5d3dc"}/>)}
 {/* Story-specific layered laboratory set dressing; procedural geometry is original, not a claimed Sketchfab asset. */}
  <group position={[.55,.91,-2.03]}>
   <Box p={[0,.035,0]} s={[.72,.07,.40]} c="#283e49" metal={.35}/>
   <Box p={[0,.24,-.13]} s={[.64,.36,.075]} c="#26343f" rough={.28}/>
   <mesh position={[0,.24,-.088]}><planeGeometry args={[.57,.29]}/><meshBasicMaterial color="#183c4a"/></mesh>
-  {Array.from({length:12},(_,i)=><Box key={i} p={[-.246+i*.044,.19+.035*Math.sin(i*1.25),-.082]} s={[.034,.018+.06*(.5+.5*Math.sin(i*1.7)),.005]} c={i>8?"#c7c66d":"#58b4ba"}/>)}
+  {Array.from({length:12},(_,i)=><Box key={i} p={[-.246+i*.044,.19+.035*Math.sin(i*1.25+t*2.6),-.082]} s={[.034,.018+.06*(.5+.5*Math.sin(i*1.7+t*3.4)),.005]} c={i>8?"#c7c66d":"#58b4ba"}/>)}
   <Box p={[0,.055,.10]} s={[.57,.025,.17]} c="#74878e" metal={.3}/>
   {Array.from({length:8},(_,i)=><Box key={i} p={[-.224+i*.064,.071,.10]} s={[.047,.012,.10]} c="#354a57"/>)}
  </group>
@@ -152,7 +152,7 @@ function Camera({t,p}){const {camera}=useThree();useLayoutEffect(()=>{
   camera.position.set(...orbitPosition(target,lerp(3.8,2.85,u),lerp(.58,.22,u),lerp(-.10,.12,u)));camera.lookAt(...target);camera.fov=40;
  }
  camera.updateProjectionMatrix()},[camera,t,p]);return null;}
-function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t} p={p}/><ambientLight intensity={.33}/><hemisphereLight intensity={.75} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={3.6} color="#ffe3bd" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-radius={5} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-.0002}/><directionalLight position={[3,3,-2]} intensity={2.0} color="#9cd9f5"/><pointLight position={[-1.55,1.65,-1.4]} color="#ffd3a0" intensity={4} distance={3} decay={2}/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
+function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t} p={p}/><ambientLight intensity={.33}/><hemisphereLight intensity={.75} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={2.8} color="#ffe3bd" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-radius={3} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-.0002}/><directionalLight position={[3,3,-2]} intensity={2.4} color="#9cd9f5"/><pointLight position={[-1.32,1.65,-1.4]} color="#ffd3a0" intensity={4} distance={3} decay={2}/><Room t={t}/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
 const Film=()=>{const t=useCurrentFrame()/FPS;return <AbsoluteFill style={{fontFamily:"Arial,sans-serif",backgroundColor:"#384f60"}}>
  <ThreeCanvas width={W} height={H} shadows camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
  <AbsoluteFill style={{background:"linear-gradient(180deg,rgba(8,13,20,.24),transparent 20%,transparent 70%,rgba(8,13,20,.38))"}}/>
