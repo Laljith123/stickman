@@ -1,0 +1,87 @@
+name: Motion V2 - reference recreation and mosquito
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/motion-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  railroad-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install original Remotion and audio tools
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
+      - name: Create original narration
+        run: |
+          mkdir -p public results/rail-preview
+          espeak-ng -v en-us -s 155 -w /tmp/rail.wav "He cut tiny gaps into the railroad. Then a train arrived. Why leave a gap? Steel expands in the heat."
+          ffmpeg -y -loglevel error -i /tmp/rail.wav -af apad,atrim=duration=8 -ar 48000 public/rail-audio.wav
+      - name: Render railroad study
+        run: |
+          npx remotion render render/rail-motion.jsx RailMotionStudy results/rail-motion-study.mp4 --gl=swangle --concurrency=2 --timeout=120000 --codec=h264 --crf=20
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,nb_frames -show_entries format=duration -of json results/rail-motion-study.mp4 | tee results/rail-validation.json
+          ffmpeg -v error -i results/rail-motion-study.mp4 -f null -
+          ffmpeg -v error -i results/rail-motion-study.mp4 -vf fps=2,scale=240:426,tile=4x4 -frames:v 1 results/rail-preview/contact-sheet.jpg
+          node -e 'const v=require("./results/rail-validation.json");const s=v.streams.find(x=>x.codec_type==="video");if(s.width!==720||s.height!==1280||Number(s.nb_frames)!==240||!v.streams.some(x=>x.codec_type==="audio"))process.exit(1)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: railroad-motion-study
+          path: |
+            results/rail-motion-study.mp4
+            results/rail-validation.json
+            results/rail-preview/
+          if-no-files-found: warn
+          retention-days: 7
+  mosquito-v2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Download licensed Sketchfab assets
+        env:
+          SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
+        run: |
+          node scripts/mosquito-assets.mjs
+          cp public/asset-list.json render/asset-config.json
+      - name: Install rendering and audio tools
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
+      - run: node scripts/mosquito-audio.mjs
+      - name: Render revised 60-second Short
+        run: |
+          mkdir -p results/preview
+          npx remotion render render/mosquito-v2.jsx MosquitoShort results/mosquito-v2.mp4 --gl=swangle --concurrency=3 --timeout=120000 --codec=h264 --crf=20
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,nb_frames -show_entries format=duration -of json results/mosquito-v2.mp4 | tee results/video-validation.json
+          ffmpeg -v error -i results/mosquito-v2.mp4 -f null -
+          ffmpeg -v error -i results/mosquito-v2.mp4 -vf fps=1/3,scale=180:320,tile=5x4 -frames:v 1 results/preview/contact-sheet.jpg
+          node -e 'const v=require("./results/video-validation.json");const s=v.streams.find(x=>x.codec_type==="video");if(s.width!==1080||s.height!==1920||Number(s.nb_frames)!==1800||Math.abs(Number(v.format.duration)-60)>.2||!v.streams.some(x=>x.codec_type==="audio"))process.exit(1)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mosquito-v2
+          path: |
+            results/mosquito-v2.mp4
+            results/video-validation.json
+            results/attribution.json
+            results/preview/
+          if-no-files-found: warn
+          retention-days: 7
