@@ -24,7 +24,7 @@ export function poses(t){
  const tremor=Math.sin(t*33)*.013*fear, flinch=fear*(1-.22*withdraw), dodge=ease((t-1.04)/.40), settle=ease((t-1.48)/.48);
  const reach=present*(1-.72*withdraw),anticipate=Math.sin(Math.PI*ease(t/.35));
  const doc={x:-.62,hip:[-.015,.705-.015*anticipate],shoulder:[.035+.065*reach,1.31-.025*anticipate],head:[.065+.07*reach,1.75+.025*withdraw],left:point([-.24,.82],[-.30,.99],withdraw),right:point([.34,1.05],[.49,1.32],reach),tilt:-.035-.09*reach+.12*withdraw,neckCompress:.010*reach+.006*anticipate,face:"focused"};
- const pat={x:.62,hip:[.025+.065*flinch+.045*dodge,.71-.045*flinch-.018*dodge],step:.10*dodge,shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor+.12*dodge-.07*settle,1.75-.055*flinch-.09*dodge+.05*settle+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25-.045*dodge+.09*settle+tremor,1.38-.035*flinch-.17*settle],fear),right:point([.30,.81],[.34+.08*flinch+tremor+.08*dodge,1.40-.035*flinch-.14*dodge-.12*settle+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+.22*dodge-.15*settle+Math.sin(t*18)*.035*fear,neckCompress:.024*flinch+.012*dodge-.009*settle,face:fear>.24?"fear":"neutral"};
+ const pat={x:.62,hip:[.025+.065*flinch+.045*dodge,.71-.045*flinch-.018*dodge],step:.10*dodge,shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor+.12*dodge-.07*settle,1.75-.055*flinch-.09*dodge+.05*settle+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25-.045*dodge+.12*settle+tremor,1.38-.035*flinch-.26*settle],fear),right:point([.30,.81],[.34+.08*flinch+tremor+.08*dodge,1.40-.035*flinch-.08*dodge-.03*settle+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+.22*dodge-.15*settle+Math.sin(t*18)*.035*fear,neckCompress:.024*flinch+.012*dodge-.009*settle,face:fear>.24?"fear":"neutral"};
  return {doc,pat,present,fear,flinch,angle:lerp(.78,.02,reach)};
 }
 const canvasTexture=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
@@ -36,11 +36,12 @@ function paint(ctx,p,doctor,t){
  const grad=(x,y,r,a,b)=>{const g=ctx.createRadialGradient(x-r*.32,y+r*.35,.005,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
  const [hx,hy]=p.hip,[sx,sy]=p.shoulder;const hc=headCenter(p);const skin=grad(hc[0],hc[1],.34,"#fffdf6","#c2c3d0");
  const legs=[[-1,-.15],[1,.15+(p.step||0)]];
- for(const [s,x] of legs){const a=[hx+s*.10,hy],b=[x,.045];const k=joint(a,b,.37,.37,s);stroke([a,k,b],"#333441",.028);ell(x+s*.019,.033,.082,.026,"#242832",.012)}
+ for(const [s,x] of legs){const a=[hx+s*.10,hy],b=[x,.045];const k=joint(a,b,.37,.37,s);stroke([a,k,b],doctor?"#414754":"#283747",.050);stroke([a,point(a,k,.83)],doctor?"#68717c":"#43556b",.012);ell(x+s*.019,.033,.082,.026,"#242832",.012)}
  const ls=[sx-.16,sy-.035],rs=[sx+.16,sy-.035];
  const la=joint(ls,p.left,.265,.275,doctor?-1:1),ra=joint(rs,p.right,.265,.275,-1);
  const sleeve=doctor?"#cbd5dd":"#2d4859";
- stroke([ls,la,p.left],sleeve,doctor?.058:.040);ell(...p.left,.046,.043,skin,.014);
+ const mitten=(w,elbow)=>{const a=Math.atan2(w[1]-elbow[1],w[0]-elbow[0]);ctx.save();ctx.translate(...w);ctx.rotate(a);shape(skin,()=>{ctx.moveTo(-.033,-.028);ctx.quadraticCurveTo(.005,-.043,.035,-.031);ctx.quadraticCurveTo(.067,-.027,.059,.018);ctx.quadraticCurveTo(.050,.047,.015,.037);ctx.quadraticCurveTo(.002,.065,-.016,.050);ctx.lineTo(-.028,.023);ctx.closePath()},.013);stroke([[.025,.022],[.045,.013]],"#b5aeb7",.004);ctx.restore()};
+ stroke([ls,la,p.left],sleeve,doctor?.058:.040);mitten(p.left,la);
  const torso=grad(sx,sy,.65,doctor?"#edf0ed":"#5c98ac",doctor?"#a6b0bc":"#2c4c62");
  shape(torso,()=>{ctx.moveTo(sx-.17,sy+.018);ctx.quadraticCurveTo(sx,sy+.075,sx+.17,sy+.018);ctx.lineTo(hx+.14,hy-.025);ctx.quadraticCurveTo(hx,hy-.055,hx-.14,hy-.025);ctx.closePath()});
  if(doctor){shape("#cad3db",()=>{ctx.moveTo(sx-.075,sy+.03);ctx.lineTo(sx,sy-.23);ctx.lineTo(sx+.075,sy+.03);ctx.closePath()},.009);stroke([[sx,sy-.23],[hx,hy-.02]],"#7b8996",.005);shape("#35516d",()=>{ctx.moveTo(sx-.022,sy+.01);ctx.lineTo(sx+.022,sy+.01);ctx.lineTo(sx+.017,sy-.15);ctx.lineTo(sx,sy-.19);ctx.lineTo(sx-.017,sy-.15);ctx.closePath()},.008);}
@@ -58,7 +59,7 @@ function paint(ctx,p,doctor,t){
   stroke([[sx+.06,sy-.151],[sx+.135,sy-.151]],"#83b8bf",.006);
  }
  stroke([rs,ra,p.right],sleeve,doctor?.058:.040);
- if(!doctor)ell(...p.right,.046,.043,skin,.014);
+ if(!doctor)mitten(p.right,ra);
  // Rounded bridge begins inside the collar and ends behind the chin, never floats.
  const nx=hc[0],chin=hc[1]-.322,base=sy-.018,nw=doctor?.054:.057;
  const neckGrad=ctx.createLinearGradient(sx-nw,sy,sx+nw+.06,chin+.045);
@@ -114,7 +115,24 @@ function Room(){
  {[-2.4,0,2.4].map(x=><group key={x}><Box p={[x,2.56,-2.88]} s={[2.06,1.65,.1]} c="#90a7b4"/><Box p={[x,2.56,-2.80]} s={[1.92,1.51,.06]} c="#3a6175" metal={.18} rough={.23}/><Box p={[x,2.56,-2.74]} s={[.035,1.5,.03]} c="#a2b6c0"/><Box p={[x,2.56,-2.74]} s={[1.9,.035,.03]} c="#a2b6c0"/></group>)}
  <Box p={[.05,.83,-1.98]} s={[4.9,.14,.88]} c="#d1d8d7" rough={.35}/><Box p={[.05,.37,-1.98]} s={[4.5,.76,.74]} c="#405764"/>{[-1.5,-.4,.7,1.8].map(x=><group key={x}><Box p={[x,.50,-1.56]} s={[1.04,.55,.045]} c="#627983"/><Box p={[x,.65,-1.51]} s={[.43,.035,.035]} c="#a8bbc5" metal={.65}/></group>)}
  <Box p={[2.95,2.5,-1.5]} s={[.14,5,3]} c="#3e5663"/><Box p={[1.75,1.83,-2.78]} s={[.92,.12,.52]} c="#b7c6cc"/>{[0,1,2].map(i=><Box key={i} p={[1.48+i*.26,2.04,-2.71]} s={[.18,.34,.21]} c={i===1?"#d49b58":"#788e98"}/>)}<Box p={[-.9,3.35,-1.6]} s={[1.4,.065,.48]} c="#c6dce1"/><mesh position={[-.9,3.30,-1.6]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[1.35,.44]}/><meshBasicMaterial color="#e0f7ff" /></mesh><Box p={[-2.4,.93,1.65]} s={[1.2,.10,.9]} c="#b6c8cc"/><Box p={[-2.4,.42,1.65]} s={[1.0,.84,.75]} c="#344c59"/><Microscope/>{Array.from({length:5},(_,i)=><Cylinder key={i} p={[-1.22+i*.12,1.06,-1.78]} r={.046} h={.25} rot={[0,0,0]} c={i%2?"#4593a7":"#b5d3dc"}/>)}
- <Box p={[-1.55,.10,1.0]} s={[.54,.18,.5]} c="#374c5a"/><Box p={[-1.55,.45,1.0]} s={[.12,.7,.12]} c="#6b8794" metal={.6}/>
+{/* Story-specific layered laboratory set dressing; procedural geometry is original, not a claimed Sketchfab asset. */}
+ <group position={[.55,.91,-2.03]}>
+  <Box p={[0,.035,0]} s={[.72,.07,.40]} c="#283e49" metal={.35}/>
+  <Box p={[0,.24,-.13]} s={[.64,.36,.075]} c="#26343f" rough={.28}/>
+  <mesh position={[0,.24,-.088]}><planeGeometry args={[.57,.29]}/><meshBasicMaterial color="#183c4a"/></mesh>
+  {Array.from({length:12},(_,i)=><Box key={i} p={[-.246+i*.044,.19+.035*Math.sin(i*1.25),-.082]} s={[.034,.018+.06*(.5+.5*Math.sin(i*1.7)),.005]} c={i>8?"#c7c66d":"#58b4ba"}/>)}
+  <Box p={[0,.055,.10]} s={[.57,.025,.17]} c="#74878e" metal={.3}/>
+  {Array.from({length:8},(_,i)=><Box key={i} p={[-.224+i*.064,.071,.10]} s={[.047,.012,.10]} c="#354a57"/>)}
+ </group>
+ <group position={[1.43,.92,-1.96]}>
+  <Box p={[0,.035,0]} s={[.62,.07,.34]} c="#657981" metal={.38}/>
+  <Box p={[0,.18,0]} s={[.59,.035,.31]} c="#a1afb2"/>
+  {Array.from({length:5},(_,i)=><group key={i} position={[-.23+i*.115,0,0]}><Cylinder p={[0,.19,0]} r={.035} h={.32} rot={[0,0,0]} c={i%2?"#6796a7":"#8fa8b1"}/><Cylinder p={[0,.35,0]} r={.041} h={.054} rot={[0,0,0]} c={i===2?"#c18f60":"#375568"}/></group>)}
+ </group>
+ <group position={[-.48,1.02,-1.81]}><Box p={[0,-.065,0]} s={[.42,.04,.28]} c="#80949c" metal={.7}/><Cylinder p={[.06,-.02,0]} r={.108} h={.045} rot={[0,0,0]} c="#aabfc4"/><Cylinder p={[.06,.005,0]} r={.087} h={.015} rot={[0,0,0]} c="#5c858e"/></group>
+ {[-2.6,2.6].map(x=><group key={x}><Box p={[x,1.47,-2.85]} s={[.32,.34,.055]} c="#b6c9c9"/><Box p={[x,1.51,-2.815]} s={[.24,.04,.009]} c="#5a7b89"/>{[0,1,2].map(i=><Box key={i} p={[x,1.43-i*.045,-2.815]} s={[.22-i*.032,.012,.009]} c="#6f8589"/>)}</group>)}
+ {[-2.1,2.1].map(x=><group key={x}><Box p={[x,1.55,-2.52]} s={[.92,.055,.12]} c="#9faeb6"/><mesh position={[x,1.515,-2.52]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[.88,.085]}/><meshBasicMaterial color="#d7f4ff"/></mesh></group>)}
+  <Box p={[-1.55,.10,1.0]} s={[.54,.18,.5]} c="#374c5a"/><Box p={[-1.55,.45,1.0]} s={[.12,.7,.12]} c="#6b8794" metal={.6}/>
  </>;
 }
 // The camera uses real world-space dolly/orbit positions, never a CSS zoom.
@@ -134,7 +152,7 @@ function Camera({t,p}){const {camera}=useThree();useLayoutEffect(()=>{
   camera.position.set(...orbitPosition(target,lerp(3.8,2.85,u),lerp(.58,.22,u),lerp(-.10,.12,u)));camera.lookAt(...target);camera.fov=40;
  }
  camera.updateProjectionMatrix()},[camera,t,p]);return null;}
-function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t} p={p}/><ambientLight intensity={.24}/><hemisphereLight intensity={.65} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={3.6} color="#ffe3bd" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-radius={4} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-.0002}/><directionalLight position={[3,3,-2]} intensity={2.0} color="#9cd9f5"/><pointLight position={[-1.55,1.65,-1.4]} color="#ffd3a0" intensity={4} distance={3} decay={2}/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
+function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t} p={p}/><ambientLight intensity={.33}/><hemisphereLight intensity={.75} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={3.6} color="#ffe3bd" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-radius={5} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-.0002}/><directionalLight position={[3,3,-2]} intensity={2.0} color="#9cd9f5"/><pointLight position={[-1.55,1.65,-1.4]} color="#ffd3a0" intensity={4} distance={3} decay={2}/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
 const Film=()=>{const t=useCurrentFrame()/FPS;return <AbsoluteFill style={{fontFamily:"Arial,sans-serif",backgroundColor:"#384f60"}}>
  <ThreeCanvas width={W} height={H} shadows camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
  <AbsoluteFill style={{background:"linear-gradient(180deg,rgba(8,13,20,.24),transparent 20%,transparent 70%,rgba(8,13,20,.38))"}}/>
