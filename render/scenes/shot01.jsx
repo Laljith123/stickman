@@ -1,0 +1,95 @@
+import React,{useMemo,useLayoutEffect,useEffect,useState,Suspense} from "react";
+import {AbsoluteFill,Composition,registerRoot,useCurrentFrame,staticFile,Audio,delayRender,continueRender} from "remotion";
+import {ThreeCanvas} from "@remotion/three";
+import {useThree,useLoader} from "@react-three/fiber";
+import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
+import * as T from "three";
+const W=720,H=1280,FPS=30;
+const clamp=(v)=>Math.max(0,Math.min(1,v));
+const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+const lerp=(a,b,k)=>a+(b-a)*k;
+const point=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];
+const px=300;
+const ink="#201d25";
+function joint(a,b,l1,l2,sign){
+ const dx=b[0]-a[0],dy=b[1]-a[1],raw=Math.hypot(dx,dy),d=Math.min(l1+l2-.00001,Math.max(Math.abs(l1-l2)+.00001,raw));
+ if(raw>l1+l2||raw<Math.abs(l1-l2))throw Error("Unreachable authored wrist/ankle");
+ const ux=dx/raw,uy=dy/raw,along=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-along*along));
+ return [a[0]+ux*along-uy*h*sign,a[1]+uy*along+ux*h*sign];
+}
+export function poses(t){
+ const present=ease((t-.03)/.72),fear=ease((t-.52)/.45),recover=ease((t-1.26)/.74),flinch=fear*(1-.25*recover);
+ const doc={x:-.65,hip:[-.015,.71],shoulder:[.035,1.31],head:[.065,1.75],left:[-.25,.98],right:point([.30,1.09],[.47,1.33],present),tilt:-.035,face:"focused"};
+ const pat={x:.66,hip:[.025+.03*flinch,.71-.04*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch,1.75-.055*flinch],left:point([-.23,.96],[-.18+.06*flinch,1.49-.035*flinch],fear),right:point([.25,.96],[.36+.06*flinch,1.47-.035*flinch],fear),tilt:-.02+.15*flinch,face:fear>.24?"fear":"neutral"};
+ return {doc,pat,present,fear,flinch,angle:lerp(.78,.02,present)};
+}
+const canvasTexture=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
+function paint(ctx,p,doctor,t){
+ ctx.clearRect(0,0,480,760);ctx.save();ctx.translate(240,700);ctx.scale(px,-px);
+ const shape=(fill,fn,line=.018)=>{ctx.beginPath();fn();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=line;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke()};
+ const ell=(x,y,rx,ry,color,w=.018)=>shape(color,()=>ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2),w);
+ const stroke=(pts,color,w)=>{ctx.beginPath();ctx.moveTo(...pts[0]);pts.slice(1).forEach(q=>ctx.lineTo(...q));ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=ink;ctx.lineWidth=w+.024;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()};
+ const grad=(x,y,r,a,b)=>{const g=ctx.createRadialGradient(x-r*.32,y+r*.35,.005,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+ const [hx,hy]=p.hip,[sx,sy]=p.shoulder;const skin=grad(p.head[0],p.head[1],.34,"#fffdf6","#c2c3d0");
+ const legs=[[-1,-.15],[1,.15]];
+ for(const [s,x] of legs){const a=[hx+s*.10,hy],b=[x,.045];const k=joint(a,b,.36,.35,s);stroke([a,k,b],"#333441",.028);ell(x+s*.019,.033,.082,.026,"#242832",.012)}
+ const ls=[sx-.16,sy-.035],rs=[sx+.16,sy-.035];
+ const la=joint(ls,p.left,.265,.275,-1),ra=joint(rs,p.right,.265,.275,1);
+ const sleeve=doctor?"#cbd5dd":"#2d4859";
+ stroke([ls,la,p.left],sleeve,doctor?.058:.040);ell(...p.left,.046,.043,skin,.014);
+ const torso=grad(sx,sy,.65,doctor?"#edf0ed":"#5c98ac",doctor?"#a6b0bc":"#2c4c62");
+ shape(torso,()=>{ctx.moveTo(sx-.17,sy+.018);ctx.quadraticCurveTo(sx,sy+.075,sx+.17,sy+.018);ctx.lineTo(hx+.14,hy-.025);ctx.quadraticCurveTo(hx,hy-.055,hx-.14,hy-.025);ctx.closePath()});
+ if(doctor){shape("#cad3db",()=>{ctx.moveTo(sx-.075,sy+.03);ctx.lineTo(sx,sy-.23);ctx.lineTo(sx+.075,sy+.03);ctx.closePath()},.009);stroke([[sx,sy-.23],[hx,hy-.02]],"#7b8996",.005);shape("#35516d",()=>{ctx.moveTo(sx-.022,sy+.01);ctx.lineTo(sx+.022,sy+.01);ctx.lineTo(sx+.017,sy-.15);ctx.lineTo(sx,sy-.19);ctx.lineTo(sx-.017,sy-.15);ctx.closePath()},.008);}
+ stroke([rs,ra,p.right],sleeve,doctor?.058:.040);
+ if(!doctor)ell(...p.right,.046,.043,skin,.014);
+ stroke([[sx,sy+.02],[p.head[0],p.head[1]-.26]],"#d2d0d1",.076);
+ ctx.save();ctx.translate(...p.head);ctx.rotate(p.tilt);
+ ell(0,0,.315,.30,grad(0,0,.34,"#fffdf7","#c7c5cd"),.022);
+ shape(grad(-.08,.23,.36,"#4b403d","#231e27"),()=>{ctx.moveTo(-.307,.065);ctx.quadraticCurveTo(-.32,.32,-.14,.30);ctx.lineTo(-.19,.355);ctx.quadraticCurveTo(-.05,.33,.015,.30);ctx.lineTo(.09,.35);ctx.lineTo(.145,.284);ctx.quadraticCurveTo(.33,.26,.31,.06);ctx.lineTo(.22,.13);ctx.lineTo(.14,.22);ctx.lineTo(.015,.14);ctx.lineTo(-.10,.22);ctx.lineTo(-.24,.10);ctx.closePath()},.018);
+ const fear=p.face==="fear",look=doctor?.022:-.027;
+ for(const side of [-1,1]){const x=side*.113;ell(x,-.005,.038,fear?.057:.041,"#ffffff",.008);ell(x+look,-.005,.016,fear?.035:.027,"#22212b",.005);stroke([[x-.042,.078+(fear?.027:0)],[x+.040,.085+(fear?(side===-1?.04:-.005):0)]],"#302a31",.010)}
+ if(doctor){ctx.strokeStyle=ink;ctx.lineWidth=.019;ctx.beginPath();ctx.roundRect(-.198,-.072,.16,.15,.024);ctx.roundRect(.038,-.072,.16,.15,.024);ctx.moveTo(-.038,.006);ctx.lineTo(.038,.006);ctx.stroke();}
+ if(fear){ell(-.008,-.135,.049,.060,"#452835",.013);ell(.215,-.045,.013,.028,"#7cc9eb",.006)}else{ctx.beginPath();ctx.moveTo(-.046,-.129);ctx.quadraticCurveTo(.006,-.157,.052,-.12);ctx.strokeStyle=ink;ctx.lineWidth=.014;ctx.stroke();}
+ ctx.restore();ctx.restore();
+}
+function Actor({p,doctor,t}){
+ const c=useMemo(()=>canvasTexture(480,760),[]);const tex=useMemo(()=>{const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;x.minFilter=T.LinearFilter;return x},[c]);paint(c.getContext("2d"),p,doctor,t);tex.needsUpdate=true;
+ useEffect(()=>()=>tex.dispose(),[tex]);
+ return <group position={[p.x,0,0]}><mesh position={[0,.008,0]} rotation={[-Math.PI/2,0,0]} scale={[.35,.18,1]}><circleGeometry args={[1,48]}/><meshBasicMaterial color="#17222a" transparent opacity={.29} depthWrite={false}/></mesh><mesh position={[0,(700-380)/px,0]}><planeGeometry args={[480/px,760/px]}/><meshBasicMaterial map={tex} alphaTest={.2} toneMapped={false} side={T.DoubleSide}/></mesh></group>;
+}
+const Box=({p,s,c,metal=0,rough=.65})=><mesh position={p}><boxGeometry args={s}/><meshStandardMaterial color={c} roughness={rough} metalness={metal}/></mesh>;
+const Cylinder=({p,r,h,c,metal=0,rot=[0,0,Math.PI/2]})=><mesh position={p} rotation={rot}><cylinderGeometry args={[r,r,h,32]}/><meshStandardMaterial color={c} roughness={.27} metalness={metal}/></mesh>;
+const Grip=()=> <group position={[0,0,.075]}><mesh><circleGeometry args={[.049,32]}/><meshBasicMaterial color={ink}/></mesh><mesh position={[0,0,.002]}><circleGeometry args={[.040,32]}/><meshBasicMaterial color="#e6e4e8"/></mesh>{[-.015,.006,.025].map((x,i)=><mesh key={i} position={[x,.004,.004]}><planeGeometry args={[.005,.042]}/><meshBasicMaterial color="#a9a6b0"/></mesh>)}</group>;
+const Syringe=({p,angle})=><group position={[p.x+p.right[0],p.right[1],.035]} rotation={[0,0,angle]}>
+ <Cylinder p={[.055,0,0]} r={.059} h={.25} c="#d8e7ed" metal={.15}/>
+ <Cylinder p={[.055,0,0]} r={.036} h={.19} c="#68b6cc" metal={.1}/>
+ <Cylinder p={[-.144,0,0]} r={.025} h={.15} c="#d8e2e9" metal={.25}/>
+ <Cylinder p={[-.224,0,0]} r={.073} h={.025} c="#4e91a5" metal={.18}/>
+ <Cylinder p={[-.075,0,0]} r={.085} h={.025} c="#cbd5dd" metal={.16}/>
+ <Cylinder p={[.197,0,0]} r={.031} h={.037} c="#5da7ba" metal={.3}/>
+ <Cylinder p={[.299,0,0]} r={.009} h={.177} c="#e3e6ee" metal={.85}/>
+ <mesh position={[.396,0,0]} rotation={[0,0,-Math.PI/2]}><coneGeometry args={[.009,.026,16]}/><meshStandardMaterial color="#e4e6e8" metalness={.8} roughness={.23}/></mesh>
+ {[.04,.08,.12,.16].map((x,i)=><Box key={i} p={[x,.032,.056]} s={[.007,.026,.005]} c="#3d6575"/>)}
+ <Grip/>
+ </group>;
+const MicroscopeModel=({handle})=>{const g=useLoader(GLTFLoader,staticFile("microscope.glb"));useLayoutEffect(()=>{continueRender(handle)},[handle]);const obj=useMemo(()=>{const o=g.scene.clone(true);o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());return {o,c,y:b.min.y,k:.86/Math.max(s.x,s.y,s.z)}},[g]);return <group position={[.9,.94,-1.8]} scale={obj.k}><group position={[-obj.c.x,-obj.y,-obj.c.z]}><primitive object={obj.o}/></group></group>};
+const Microscope=()=>{const [h]=useState(()=>delayRender("microscope"));return <Suspense fallback={null}><MicroscopeModel handle={h}/></Suspense>};
+function Room(){
+ const texture=useMemo(()=>{const c=canvasTexture(256,256),g=c.getContext("2d");g.fillStyle="#6b808a";g.fillRect(0,0,256,256);let n=19;for(let i=0;i<11000;i++){n=(n*1664525+1013904223)>>>0;const x=n%256;n=(n*1664525+1013904223)>>>0;const y=(n>>>8)%256;g.fillStyle=i%2?"rgba(214,235,239,.09)":"rgba(20,29,38,.12)";g.fillRect(x,y,2,2)}g.strokeStyle="#485f6b";g.lineWidth=3;g.strokeRect(1,1,254,254);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(12,12);return t},[]);
+ return <><mesh rotation={[-Math.PI/2,0,0]}><planeGeometry args={[12,12]}/><meshStandardMaterial map={texture} roughness={.58}/></mesh>
+ <Box p={[0,2.6,-3]} s={[9,5.2,.14]} c="#526a78"/><Box p={[-3.3,2.6,-.7]} s={[.14,5.2,5]} c="#3b505e"/>
+ {[-2.4,0,2.4].map(x=><group key={x}><Box p={[x,2.56,-2.88]} s={[2.06,1.65,.1]} c="#90a7b4"/><Box p={[x,2.56,-2.80]} s={[1.92,1.51,.06]} c="#3a6175" metal={.18} rough={.23}/><Box p={[x,2.56,-2.74]} s={[.035,1.5,.03]} c="#a2b6c0"/><Box p={[x,2.56,-2.74]} s={[1.9,.035,.03]} c="#a2b6c0"/></group>)}
+ <Box p={[.05,.83,-1.98]} s={[4.9,.14,.88]} c="#d1d8d7" rough={.35}/><Box p={[.05,.37,-1.98]} s={[4.5,.76,.74]} c="#405764"/>{[-1.5,-.4,.7,1.8].map(x=><group key={x}><Box p={[x,.50,-1.56]} s={[1.04,.55,.045]} c="#627983"/><Box p={[x,.65,-1.51]} s={[.43,.035,.035]} c="#a8bbc5" metal={.65}/></group>)}
+ <Microscope/>{Array.from({length:5},(_,i)=><Cylinder key={i} p={[-1.22+i*.12,1.06,-1.78]} r={.046} h={.25} rot={[0,0,0]} c={i%2?"#4593a7":"#b5d3dc"}/>)}
+ <Box p={[-1.55,.10,1.0]} s={[.54,.18,.5]} c="#374c5a"/><Box p={[-1.55,.45,1.0]} s={[.12,.7,.12]} c="#6b8794" metal={.6}/>
+ </>;
+}
+function Camera({t}){const {camera}=useThree();useLayoutEffect(()=>{const u=ease(t/2);camera.position.set(lerp(.04,-.04,u),lerp(1.25,1.34,u),lerp(6.25,5.85,u));camera.lookAt(.10,1.23,0);camera.updateProjectionMatrix()},[camera,t]);return null;}
+function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t}/><ambientLight intensity={.7}/><hemisphereLight intensity={1.1} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={2.5} color="#fff1d4"/><directionalLight position={[3,3,-2]} intensity={1.5} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
+const Film=()=>{const t=useCurrentFrame()/FPS;return <AbsoluteFill style={{fontFamily:"Arial,sans-serif",backgroundColor:"#384f60"}}>
+ <ThreeCanvas width={W} height={H} camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
+ <AbsoluteFill style={{background:"linear-gradient(180deg,rgba(8,13,20,.24),transparent 20%,transparent 70%,rgba(8,13,20,.38))"}}/>
+ <div style={{position:"absolute",bottom:205,left:40,right:40,textAlign:"center",fontSize:48,fontWeight:900,color:"white",WebkitTextStroke:"3px #171b22",paintOrder:"stroke fill",textShadow:"0 4px 6px #15191f"}}>{t<.78?"THIS NEEDLE": "HURTS."}</div>
+ <Audio src={staticFile("shot01.wav")}/>
+ </AbsoluteFill>};
+registerRoot(()=> <Composition id="MosquitoShot01" component={Film} durationInFrames={60} fps={FPS} width={W} height={H}/>);
