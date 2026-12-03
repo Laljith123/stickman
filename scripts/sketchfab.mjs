@@ -17,7 +17,13 @@ const transport = new StdioClientTransport({
 const client = new Client({ name: "stickman-assets", version: "1.0.0" }, { capabilities: {} });
 const call = async (name, args) => {
   const result = await client.callTool({name, arguments: args});
-  if (result.isError) throw new Error(name + " returned an error; check authentication and model availability");
+  const output = result.content?.filter(c=>c.type==="text").map(c=>c.text).join("\n").trim() ?? "";
+  const expected = {"sketchfab-search":/^Found \d+ models:/, "sketchfab-model-details":/^\[Model\]/, "sketchfab-download":/^Downloaded model /}[name];
+  if (result.isError || !expected?.test(output)) {
+    const reason = /invalid sketchfab api key|401|403|permission|not downloadable|no models found|no download formats/i.exec(output)?.[0] ?? "unexpected response";
+    console.error(name+" failed: "+reason);
+    throw new Error(name+" failed");
+  }
   return result;
 };
 try {
@@ -49,8 +55,10 @@ try {
       if (!model.isDownloadable || !safeLicense) throw new Error("Download blocked: require downloadable CC0 or CC BY model with verified license URL");
       const target = resolve("assets",value);
       await mkdir(target,{recursive:true});
-      await call("sketchfab-download",{modelId:value,format:"glb",outputPath:target});
-      if (!(await readdir(target)).length) throw new Error("MCP returned without creating a local asset");
+      await call("sketchfab-download",{modelId:value,format:"glb",outputPath:resolve(target,"model.glb")});
+      const {readFile} = await import("node:fs/promises");
+      const glb = await readFile(resolve(target,"model.glb"));
+      if(glb.length < 20 || glb.toString("ascii",0,4)!=="glTF" || glb.readUInt32LE(4)!==2 || glb.readUInt32LE(8)!==glb.length) throw new Error("Downloaded file is not a valid GLB 2.0 container");
       await writeFile(resolve(target,"ATTRIBUTION.json"),JSON.stringify(metadata,null,2));
       console.log("Asset downloaded locally with attribution.");
     }
