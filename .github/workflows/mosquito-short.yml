@@ -1,0 +1,61 @@
+name: Mosquito-inspired needle - 60-second Short
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mosquito-short.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install original MCP
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Search and download licensed Sketchfab assets
+        env:
+          SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
+        run: |
+          node scripts/mosquito-assets.mjs
+          cp public/asset-list.json render/asset-config.json
+      - name: Install rendering and narration tools
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng
+      - name: Generate synchronized narration
+        run: node scripts/mosquito-audio.mjs
+      - name: Render representative frames with original Remotion
+        run: |
+          mkdir -p results/preview
+          for frame in 30 210 390 570 750 930 1110 1290 1470 1650; do
+            npx remotion still render/mosquito.jsx MosquitoShort "results/preview/frame-$frame.png" --frame="$frame" --scale=0.5 --gl=swangle --timeout=120000
+          done
+      - name: Render 1080x1920 60-second MP4
+        run: npx remotion render render/mosquito.jsx MosquitoShort results/mosquito-inspired-needle.mp4 --gl=swangle --concurrency=3 --timeout=120000 --codec=h264 --crf=20
+      - name: Verify video and audio
+        run: |
+          set -euo pipefail
+          ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,nb_frames -show_entries format=duration -of json results/mosquito-inspired-needle.mp4 | tee results/video-validation.json
+          node -e 'const v=require("./results/video-validation.json");const a=v.streams.find(s=>s.codec_type==="video");if(a.width!==1080||a.height!==1920||Number(a.nb_frames)!==1800||Math.abs(Number(v.format.duration)-60)>.2||!v.streams.some(s=>s.codec_type==="audio"))process.exit(1)'
+          ffmpeg -v error -i results/mosquito-inspired-needle.mp4 -f null -
+          echo "FULL VIDEO VALIDATION PASS"
+      - name: Upload final video and supporting credits
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mosquito-inspired-needle-short
+          path: |
+            results/mosquito-inspired-needle.mp4
+            results/attribution.json
+            results/video-validation.json
+            results/preview/
+          if-no-files-found: warn
+          retention-days: 7
