@@ -1,0 +1,61 @@
+name: EffectCraft post-production compatibility
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/effectcraft-post.yml']
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Completed isolated scene run ID
+        type: string
+        required: true
+        default: '47110464008'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: mosquito-shot01-review
+          path: effectcraft-input
+          run-id: ${{ inputs.source_run || '47110464008' }}
+          github-token: ${{ github.token }}
+      - name: Install pinned official EffectCraft release
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 https://github.com/storytold/effectcraft/releases/download/v0.26.0/effectcraft-0.26.0-linux-x86_64.tar.gz -o /tmp/effectcraft.tar.gz
+          echo 'd176035efd5abb0a8b55e387504aa9cf71d00b4fbd562d20f68fadf6fec73757  /tmp/effectcraft.tar.gz' | sha256sum -c -
+          mkdir -p /tmp/effectcraft
+          tar -xzf /tmp/effectcraft.tar.gz -C /tmp/effectcraft
+          CLI="$(find /tmp/effectcraft -type f -name effectcraft-cli -print -quit)"
+          test -n "$CLI"
+          chmod +x "$CLI"
+          "$CLI" --help
+          echo "EFFECTCRAFT_CLI=$CLI" >> "$GITHUB_ENV"
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Grade original Remotion-rendered footage through EffectCraft MCP
+        run: node scripts/effectcraft-post.mjs effectcraft-input/shot01.mp4
+      - name: Verify output
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,nb_frames -show_entries format=duration -of json effectcraft-results/shot01-graded.mp4 > effectcraft-results/validation.json
+          ffmpeg -v error -i effectcraft-results/shot01-graded.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: effectcraft-grade-test
+          path: |
+            effectcraft-results/
+            effectcraft-input/shot01.mp4
+          if-no-files-found: warn
+          retention-days: 7
