@@ -43,7 +43,7 @@ jobs:
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,nb_frames -show_entries format=duration -of json "$OUT" | tee results/video-validation.json
           node -e 'const v=require("./results/video-validation.json");if(v.streams[0].codec_name!=="h264"||v.streams[0].width!==360||v.streams[0].height!==640||Number(v.format.duration)<0.9||Number(v.streams[0].nb_frames)!==24)process.exit(1)'
           ffmpeg -v error -i "$OUT" -an -f framemd5 results/frame-hashes.txt
-          node -e 'const s=require("fs").readFileSync("results/frame-hashes.txt","utf8");const hashes=s.split("\\n").filter(l=>l&&!l.startsWith("#")).map(l=>l.split(",").at(-1).trim());if(hashes.length!==24||new Set(hashes).size<2)process.exit(1);console.log("MOTION PASS: "+new Set(hashes).size+" distinct frames")'
+          node -e 'const s=require("fs").readFileSync("results/frame-hashes.txt","utf8");const hashes=s.split(/\r?\n/).filter(l=>l&&!l.startsWith("#")).map(l=>l.split(",").at(-1).trim());if(hashes.length!==24||new Set(hashes).size<2)process.exit(1);console.log("MOTION PASS: "+new Set(hashes).size+" distinct frames")'
           echo "RENDER PASS: $COMP"
       - name: Upload test report and preview only
         if: always()
