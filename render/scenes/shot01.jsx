@@ -18,10 +18,12 @@ function joint(a,b,l1,l2,sign){
  return [a[0]+ux*along-uy*h*sign,a[1]+uy*along+ux*h*sign];
 }
 export function poses(t){
- const present=ease((t-.03)/.72),fear=ease((t-.52)/.45),recover=ease((t-1.26)/.74),flinch=fear*(1-.25*recover);
- const doc={x:-.62,hip:[-.015,.71],shoulder:[.035,1.31],head:[.065,1.75],left:[-.24,.82],right:point([.34,1.05],[.47,1.30],present),tilt:-.035,face:"focused"};
- const pat={x:.62,hip:[.025+.025*flinch,.71-.023*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch,1.75-.055*flinch],left:point([-.30,.81],[-.25+.06*flinch,1.38-.035*flinch],fear),right:point([.30,.81],[.34+.08*flinch,1.40-.035*flinch],fear),tilt:-.02+.15*flinch,face:fear>.24?"fear":"neutral"};
- return {doc,pat,present,fear,flinch,angle:lerp(.78,.02,present)};
+ const present=ease((t-.02)/.58),fear=ease((t-.37)/.40),withdraw=ease((t-1.08)/.75);
+ const tremor=Math.sin(t*33)*.013*fear, flinch=fear*(1-.22*withdraw);
+ const reach=present*(1-.72*withdraw),anticipate=Math.sin(Math.PI*ease(t/.35));
+ const doc={x:-.62,hip:[-.015,.705-.015*anticipate],shoulder:[.035+.065*reach,1.31-.025*anticipate],head:[.065+.07*reach,1.75+.025*withdraw],left:point([-.24,.82],[-.30,.99],withdraw),right:point([.34,1.05],[.49,1.32],reach),tilt:-.035-.09*reach+.12*withdraw,face:"focused"};
+ const pat={x:.62,hip:[.025+.025*flinch,.71-.023*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor,1.75-.055*flinch+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25+.06*flinch+tremor,1.38-.035*flinch],fear),right:point([.30,.81],[.34+.08*flinch+tremor,1.40-.035*flinch+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+Math.sin(t*18)*.035*fear,face:fear>.24?"fear":"neutral"};
+ return {doc,pat,present,fear,flinch,angle:lerp(.78,.02,reach)};
 }
 const canvasTexture=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
 function paint(ctx,p,doctor,t){
@@ -84,12 +86,15 @@ function Room(){
  <Box p={[-1.55,.10,1.0]} s={[.54,.18,.5]} c="#374c5a"/><Box p={[-1.55,.45,1.0]} s={[.12,.7,.12]} c="#6b8794" metal={.6}/>
  </>;
 }
-function Camera({t}){const {camera}=useThree();useLayoutEffect(()=>{const u=ease(t/2);camera.position.set(lerp(-.72,-.28,u),lerp(1.42,1.62,u),lerp(6.0,5.15,u));camera.lookAt(.08,lerp(1.25,1.40,u),0);camera.updateProjectionMatrix()},[camera,t]);return null;}
+function Camera({t}){const {camera}=useThree();useLayoutEffect(()=>{
+ if(t<1.03){const u=ease(t/1.03);camera.position.set(lerp(-1.65,-.55,u),lerp(1.55,1.48,u),lerp(6.45,4.65,u));camera.lookAt(lerp(.04,-.13,u),lerp(1.10,1.33,u),0);}
+ else{const u=ease((t-1.03)/.97);camera.position.set(lerp(1.15,1.52,u),lerp(1.73,1.84,u),lerp(3.80,3.15,u));camera.lookAt(lerp(.52,.67,u),lerp(1.43,1.58,u),0);}
+ camera.updateProjectionMatrix()},[camera,t]);return null;}
 function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t}/><ambientLight intensity={.7}/><hemisphereLight intensity={1.1} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={2.5} color="#fff1d4"/><directionalLight position={[3,3,-2]} intensity={1.5} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
 const Film=()=>{const t=useCurrentFrame()/FPS;return <AbsoluteFill style={{fontFamily:"Arial,sans-serif",backgroundColor:"#384f60"}}>
  <ThreeCanvas width={W} height={H} camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
  <AbsoluteFill style={{background:"linear-gradient(180deg,rgba(8,13,20,.24),transparent 20%,transparent 70%,rgba(8,13,20,.38))"}}/>
- <div style={{position:"absolute",bottom:210,left:40,right:40,textAlign:"center",fontSize:56,fontWeight:900,color:"white",WebkitTextStroke:"3px #171b22",paintOrder:"stroke fill",textShadow:"0 4px 6px #15191f"}}>{t<.78?"THIS NEEDLE": "HURTS."}</div>
+ <div style={{position:"absolute",bottom:240,left:40,right:40,textAlign:"center",fontSize:56,fontWeight:900,color:"white",WebkitTextStroke:"3px #171b22",paintOrder:"stroke fill",textShadow:"0 4px 6px #15191f"}}>{t<.78?"THIS NEEDLE": "HURTS."}</div>
  <Audio src={staticFile("shot01.wav")}/>
  </AbsoluteFill>};
 registerRoot(()=> <Composition id="MosquitoShot01" component={Film} durationInFrames={60} fps={FPS} width={W} height={H}/>);
