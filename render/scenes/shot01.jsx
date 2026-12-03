@@ -10,6 +10,8 @@ const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const lerp=(a,b,k)=>a+(b-a)*k;
 const point=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];
 const px=300;
+// Camera-safe neckless anatomy: chin overlaps the collar, not a visible neck.
+const headCenter=p=>[p.head[0],Math.min(p.head[1],p.shoulder[1]+.285)];
 const ink="#201d25";
 function joint(a,b,l1,l2,sign){
  const dx=b[0]-a[0],dy=b[1]-a[1],raw=Math.hypot(dx,dy),d=Math.min(l1+l2-.00001,Math.max(Math.abs(l1-l2)+.00001,raw));
@@ -32,7 +34,7 @@ function paint(ctx,p,doctor,t){
  const ell=(x,y,rx,ry,color,w=.018)=>shape(color,()=>ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2),w);
  const stroke=(pts,color,w)=>{ctx.beginPath();ctx.moveTo(...pts[0]);pts.slice(1).forEach(q=>ctx.lineTo(...q));ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=ink;ctx.lineWidth=w+.024;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()};
  const grad=(x,y,r,a,b)=>{const g=ctx.createRadialGradient(x-r*.32,y+r*.35,.005,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
- const [hx,hy]=p.hip,[sx,sy]=p.shoulder;const skin=grad(p.head[0],p.head[1],.34,"#fffdf6","#c2c3d0");
+ const [hx,hy]=p.hip,[sx,sy]=p.shoulder;const hc=headCenter(p);const skin=grad(hc[0],hc[1],.34,"#fffdf6","#c2c3d0");
  const legs=[[-1,-.15],[1,.15]];
  for(const [s,x] of legs){const a=[hx+s*.10,hy],b=[x,.045];const k=joint(a,b,.34,.34,s);stroke([a,k,b],"#333441",.028);ell(x+s*.019,.033,.082,.026,"#242832",.012)}
  const ls=[sx-.16,sy-.035],rs=[sx+.16,sy-.035];
@@ -42,11 +44,24 @@ function paint(ctx,p,doctor,t){
  const torso=grad(sx,sy,.65,doctor?"#edf0ed":"#5c98ac",doctor?"#a6b0bc":"#2c4c62");
  shape(torso,()=>{ctx.moveTo(sx-.17,sy+.018);ctx.quadraticCurveTo(sx,sy+.075,sx+.17,sy+.018);ctx.lineTo(hx+.14,hy-.025);ctx.quadraticCurveTo(hx,hy-.055,hx-.14,hy-.025);ctx.closePath()});
  if(doctor){shape("#cad3db",()=>{ctx.moveTo(sx-.075,sy+.03);ctx.lineTo(sx,sy-.23);ctx.lineTo(sx+.075,sy+.03);ctx.closePath()},.009);stroke([[sx,sy-.23],[hx,hy-.02]],"#7b8996",.005);shape("#35516d",()=>{ctx.moveTo(sx-.022,sy+.01);ctx.lineTo(sx+.022,sy+.01);ctx.lineTo(sx+.017,sy-.15);ctx.lineTo(sx,sy-.19);ctx.lineTo(sx-.017,sy-.15);ctx.closePath()},.008);}
+ // Garment-specific details: lab coat lapels, pockets, badge, seams; teal scrub top with collar and piping.
+ if(doctor){
+  shape("#f1f0ed",()=>{ctx.moveTo(sx-.16,sy+.005);ctx.lineTo(sx-.085,sy+.04);ctx.lineTo(sx-.045,sy-.20);ctx.lineTo(sx-.13,sy-.11);ctx.closePath()},.009);
+  shape("#dce1e5",()=>{ctx.moveTo(sx+.16,sy+.005);ctx.lineTo(sx+.085,sy+.04);ctx.lineTo(sx+.045,sy-.20);ctx.lineTo(sx+.13,sy-.11);ctx.closePath()},.009);
+  for(let n=0;n<3;n++)ell(sx+.024,sy-.28-n*.083,.010,.010,"#62717c",.003);
+  for(const k of [-1,1]){shape("#bac5ce",()=>{ctx.roundRect(hx+k*.075-.043,hy+.065,.086,.086,.009)},.007);stroke([[hx+k*.075-.035,hy+.137],[hx+k*.075+.035,hy+.137]],"#edf2f4",.007);}
+  shape("#e4edf0",()=>ctx.roundRect(sx+.072,sy-.235,.085,.056,.007),.006);stroke([[sx+.084,sy-.217],[sx+.14,sy-.217]],"#476b82",.006);stroke([[sx+.085,sy-.231],[sx+.126,sy-.231]],"#738b97",.004);
+ }else{
+  stroke([[sx-.12,sy+.007],[sx,sy-.115],[sx+.12,sy+.007]],"#9cc9cd",.021);
+  stroke([[hx-.105,hy+.035],[hx+.095,hy+.035]],"#6aa0af",.006);
+  shape("#34697c",()=>ctx.roundRect(sx+.055,sy-.22,.085,.079,.006),.008);
+  stroke([[sx+.06,sy-.151],[sx+.135,sy-.151]],"#83b8bf",.006);
+ }
  stroke([rs,ra,p.right],sleeve,doctor?.058:.040);
  if(!doctor)ell(...p.right,.046,.043,skin,.014);
- stroke([[sx,sy+.02],[p.head[0],p.head[1]-.26]],"#d2d0d1",.076);
- ctx.save();ctx.translate(...p.head);ctx.rotate(p.tilt);
- ell(0,0,.315,.30,grad(0,0,.34,"#fffdf7","#c7c5cd"),.022);
+ // No exposed neck: oversized head meets raised collar.
+ ctx.save();ctx.translate(...hc);ctx.rotate(p.tilt);
+ ell(0,0,.335,.322,grad(0,0,.38,"#fffdf7","#bcb9c5"),.022);
  shape(grad(-.08,.23,.36,"#4b403d","#231e27"),()=>{ctx.moveTo(-.307,.065);ctx.quadraticCurveTo(-.32,.32,-.14,.30);ctx.lineTo(-.19,.355);ctx.quadraticCurveTo(-.05,.33,.015,.30);ctx.lineTo(.09,.35);ctx.lineTo(.145,.284);ctx.quadraticCurveTo(.33,.26,.31,.06);ctx.lineTo(.22,.13);ctx.lineTo(.14,.22);ctx.lineTo(.015,.14);ctx.lineTo(-.10,.22);ctx.lineTo(-.24,.10);ctx.closePath()},.018);
  const fear=p.face==="fear",look=doctor?.022:-.027;
  for(const side of [-1,1]){const x=side*.113;ell(x,-.005,.038,fear?.057:.041,"#ffffff",.008);ell(x+look,-.005,.016,fear?.035:.027,"#22212b",.005);stroke([[x-.042,.078+(fear?.027:0)],[x+.040,.085+(fear?(side===-1?.04:-.005):0)]],"#302a31",.010)}
@@ -61,7 +76,16 @@ function Actor({p,doctor,t}){
 }
 const Box=({p,s,c,metal=0,rough=.65})=><mesh position={p}><boxGeometry args={s}/><meshStandardMaterial color={c} roughness={rough} metalness={metal}/></mesh>;
 const Cylinder=({p,r,h,c,metal=0,rot=[0,0,Math.PI/2]})=><mesh position={p} rotation={rot}><cylinderGeometry args={[r,r,h,32]}/><meshStandardMaterial color={c} roughness={.27} metalness={metal}/></mesh>;
-const Grip=()=>{const tex=useMemo(()=>{const c=canvasTexture(256,256),g=c.getContext("2d");g.translate(128,128);g.lineJoin="round";g.lineCap="round";const fill=g.createLinearGradient(0,-60,0,70);fill.addColorStop(0,"#fffdf7");fill.addColorStop(1,"#b7b8c4");g.beginPath();g.moveTo(-55,62);g.quadraticCurveTo(-77,38,-59,9);g.lineTo(-52,-25);g.quadraticCurveTo(-62,-55,-43,-64);g.quadraticCurveTo(-20,-72,-13,-48);g.lineTo(-8,-12);for(let j=0;j<3;j++){const x=-6+j*21;g.quadraticCurveTo(x+6,-37,x+18,-24);g.lineTo(x+20,14)}g.quadraticCurveTo(68,47,29,61);g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=ink;g.lineWidth=7;g.stroke();g.lineWidth=4;g.strokeStyle="#777581";for(let j=0;j<3;j++){g.beginPath();g.moveTo(-8+j*21,-15);g.quadraticCurveTo(4+j*21,7,-2+j*21,25);g.stroke()}const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx},[]);return <mesh position={[0,0,.073]}><planeGeometry args={[.145,.145]}/><meshBasicMaterial map={tex} alphaTest={.3} toneMapped={false}/></mesh>};
+const Finger=({p,rot=0,scale=1})=><group position={p} rotation={[0,0,rot]} scale={scale}>
+ <mesh><capsuleGeometry args={[.017,.041,5,12]}/><meshToonMaterial color="#e9e5df"/></mesh>
+ <mesh scale={[1.10,1.06,1.10]}><capsuleGeometry args={[.017,.041,5,12]}/><meshBasicMaterial color={ink} side={T.BackSide}/></mesh>
+ </group>;
+const Grip=()=> <group>
+ <mesh position={[-.018,-.039,.019]} scale={[.049,.047,.036]}><sphereGeometry args={[1,20,16]}/><meshToonMaterial color="#ddd9d6"/></mesh>
+ <mesh position={[-.018,-.039,.019]} scale={[.053,.051,.040]}><sphereGeometry args={[1,20,16]}/><meshBasicMaterial color={ink} side={T.BackSide}/></mesh>
+ {[-.038,-.008,.022,.052].map((x,i)=><group key={i}><Finger p={[x,-.007,.057]} rot={-.16} scale={1-i*.04}/><Finger p={[x,.036,.038]} rot={.08} scale={.84-i*.04}/></group>)}
+ <Finger p={[-.064,.008,-.026]} rot={-.80} scale={1.05}/>
+ </group>;
 const Syringe=({p,angle})=><group position={[p.x+p.right[0],p.right[1],.035]} rotation={[0,0,angle]}>
  <Cylinder p={[.055,0,0]} r={.059} h={.25} c="#d8e7ed" metal={.15}/>
  <Cylinder p={[.055,0,0]} r={.036} h={.19} c="#68b6cc" metal={.1}/>
@@ -82,19 +106,32 @@ function Room(){
  <Box p={[0,2.6,-3]} s={[9,5.2,.14]} c="#526a78"/><Box p={[-3.3,2.6,-.7]} s={[.14,5.2,5]} c="#3b505e"/>
  {[-2.4,0,2.4].map(x=><group key={x}><Box p={[x,2.56,-2.88]} s={[2.06,1.65,.1]} c="#90a7b4"/><Box p={[x,2.56,-2.80]} s={[1.92,1.51,.06]} c="#3a6175" metal={.18} rough={.23}/><Box p={[x,2.56,-2.74]} s={[.035,1.5,.03]} c="#a2b6c0"/><Box p={[x,2.56,-2.74]} s={[1.9,.035,.03]} c="#a2b6c0"/></group>)}
  <Box p={[.05,.83,-1.98]} s={[4.9,.14,.88]} c="#d1d8d7" rough={.35}/><Box p={[.05,.37,-1.98]} s={[4.5,.76,.74]} c="#405764"/>{[-1.5,-.4,.7,1.8].map(x=><group key={x}><Box p={[x,.50,-1.56]} s={[1.04,.55,.045]} c="#627983"/><Box p={[x,.65,-1.51]} s={[.43,.035,.035]} c="#a8bbc5" metal={.65}/></group>)}
- <Microscope/>{Array.from({length:5},(_,i)=><Cylinder key={i} p={[-1.22+i*.12,1.06,-1.78]} r={.046} h={.25} rot={[0,0,0]} c={i%2?"#4593a7":"#b5d3dc"}/>)}
+ <Box p={[2.95,2.5,-1.5]} s={[.14,5,3]} c="#3e5663"/><Box p={[1.75,1.83,-2.78]} s={[.92,.12,.52]} c="#b7c6cc"/>{[0,1,2].map(i=><Box key={i} p={[1.48+i*.26,2.04,-2.71]} s={[.18,.34,.21]} c={i===1?"#d49b58":"#788e98"}/>)}<Box p={[-.9,3.35,-1.6]} s={[1.4,.065,.48]} c="#c6dce1"/><mesh position={[-.9,3.30,-1.6]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[1.35,.44]}/><meshBasicMaterial color="#e0f7ff" /></mesh><Box p={[-2.4,.93,1.65]} s={[1.2,.10,.9]} c="#b6c8cc"/><Box p={[-2.4,.42,1.65]} s={[1.0,.84,.75]} c="#344c59"/><Microscope/>{Array.from({length:5},(_,i)=><Cylinder key={i} p={[-1.22+i*.12,1.06,-1.78]} r={.046} h={.25} rot={[0,0,0]} c={i%2?"#4593a7":"#b5d3dc"}/>)}
  <Box p={[-1.55,.10,1.0]} s={[.54,.18,.5]} c="#374c5a"/><Box p={[-1.55,.45,1.0]} s={[.12,.7,.12]} c="#6b8794" metal={.6}/>
  </>;
 }
-function Camera({t}){const {camera}=useThree();useLayoutEffect(()=>{
- if(t<1.03){const u=ease(t/1.03);camera.position.set(lerp(-1.65,-.55,u),lerp(1.55,1.48,u),lerp(6.45,5.35,u));camera.lookAt(lerp(.04,.13,u),lerp(1.10,1.33,u),0);}
- else{const u=ease((t-1.03)/.97);camera.position.set(lerp(1.15,1.52,u),lerp(1.73,1.84,u),lerp(3.80,3.15,u));camera.lookAt(lerp(.52,.67,u),lerp(1.43,1.58,u),0);}
- camera.updateProjectionMatrix()},[camera,t]);return null;}
-function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t}/><ambientLight intensity={.7}/><hemisphereLight intensity={1.1} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={2.5} color="#fff1d4"/><directionalLight position={[3,3,-2]} intensity={1.5} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
+// The camera uses real world-space dolly/orbit positions, never a CSS zoom.
+// A full 360 orbit is available for isolated 3D objects; flat character cards stay within readable front angles.
+export function orbitPosition(target,radius,azimuth,elevation){
+ return [target[0]+radius*Math.cos(elevation)*Math.sin(azimuth),target[1]+radius*Math.sin(elevation),target[2]+radius*Math.cos(elevation)*Math.cos(azimuth)];
+}
+function Camera({t,p}){const {camera}=useThree();useLayoutEffect(()=>{
+ if(t<.73){
+  const u=ease(t/.73),target=[lerp(.03,.14,u),lerp(1.08,1.22,u),0];
+  camera.position.set(...orbitPosition(target,lerp(6.9,5.7,u),lerp(-.45,.03,u),lerp(.22,.04,u)));camera.lookAt(...target);camera.fov=40;
+ }else if(t<1.17){
+  const u=ease((t-.73)/.44),target=[p.doc.x+p.doc.right[0]+.12,p.doc.right[1],.035];
+  camera.position.set(...orbitPosition(target,lerp(1.75,1.38,u),lerp(-.30,.47,u),lerp(.38,.14,u)));camera.lookAt(...target);camera.fov=37;
+ }else{
+  const u=ease((t-1.17)/.83),h=headCenter(p.pat),target=[p.pat.x+h[0]-.07,h[1]-.15,0];
+  camera.position.set(...orbitPosition(target,lerp(3.8,2.85,u),lerp(.58,.22,u),lerp(-.10,.12,u)));camera.lookAt(...target);camera.fov=40;
+ }
+ camera.updateProjectionMatrix()},[camera,t,p]);return null;}
+function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t} p={p}/><ambientLight intensity={.40}/><hemisphereLight intensity={.85} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={3.1} color="#fff1d4"/><directionalLight position={[3,3,-2]} intensity={2.0} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
 const Film=()=>{const t=useCurrentFrame()/FPS;return <AbsoluteFill style={{fontFamily:"Arial,sans-serif",backgroundColor:"#384f60"}}>
  <ThreeCanvas width={W} height={H} camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
  <AbsoluteFill style={{background:"linear-gradient(180deg,rgba(8,13,20,.24),transparent 20%,transparent 70%,rgba(8,13,20,.38))"}}/>
- <div style={{position:"absolute",bottom:240,left:40,right:40,textAlign:"center",fontSize:56,fontWeight:900,color:"white",WebkitTextStroke:"3px #171b22",paintOrder:"stroke fill",textShadow:"0 4px 6px #15191f"}}>{t<.78?"THIS NEEDLE": "HURTS."}</div>
+ <div style={{position:"absolute",bottom:218,left:40,right:40,textAlign:"center",fontSize:57,fontWeight:900,color:"white",WebkitTextStroke:"3px #171b22",paintOrder:"stroke fill",textShadow:"0 4px 6px #15191f"}}>{t<.78?"THIS NEEDLE": "HURTS."}</div>
  <Audio src={staticFile("shot01.wav")}/>
  </AbsoluteFill>};
 registerRoot(()=> <Composition id="MosquitoShot01" component={Film} durationInFrames={60} fps={FPS} width={W} height={H}/>);
