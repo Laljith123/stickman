@@ -1,0 +1,41 @@
+name: Sketchfab MCP assets
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: MCP operation
+        type: choice
+        options: [tools, search, details, download]
+        default: tools
+      query:
+        description: Search keywords or 32-character model UID
+        type: string
+        default: historical village
+permissions:
+  contents: read
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Invoke original Sketchfab MCP
+        env:
+          SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
+          OPERATION: ${{ inputs.operation }}
+          QUERY: ${{ inputs.query }}
+        run: node scripts/sketchfab.mjs "$OPERATION" "$QUERY"
+      - name: Upload results and licensed assets
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sketchfab-results
+          path: |
+            results/
+            assets/
+          if-no-files-found: ignore
+          retention-days: 1
