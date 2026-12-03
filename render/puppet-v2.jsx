@@ -17,7 +17,8 @@ const presets={
  inspect:{lean:.17,bend:32,lh:[-75,248],rh:[135,285],lf:[-43,0],rf:[52,0]},
  recoil:{lean:-.15,bend:22,lh:[-69,350],rh:[72,352],lf:[-55,0],rf:[55,0]},
  hold:{lean:0,bend:0,lh:[-79,225],rh:[110,295],lf:[-43,0],rf:[43,0]},
- saw:{lean:.30,bend:95,lh:[42,120],rh:[125,105],lf:[-72,0],rf:[45,0]},
+ saw:{lean:.30,bend:85,lh:[-70,135],rh:[120,83],lf:[-80,5],rf:[69,5]},
+ place:{lean:.10,bend:8,lh:[-80,225],rh:[150,265],lf:[-43,5],rf:[43,5]},
  point:{lean:.05,bend:0,lh:[-80,225],rh:[148,348],lf:[-43,0],rf:[43,0]},
  celebrate:{lean:0,bend:0,lh:[-113,417],rh:[113,417],lf:[-45,0],rf:[45,0]}
 };
@@ -29,18 +30,22 @@ export function poseAt(name,t,amount=1){
  const p=presets[name]||presets.rest,rest=presets.rest,u=clamp(amount);
  let q={lean:mix(rest.lean,p.lean,u),bend:mix(rest.bend,p.bend,u)};
  for(const k of ["lh","rh","lf","rf"])q[k]=lerp2(rest[k],p[k],u);
- if(name==="saw"){const s=Math.sin(t*14)*29;q.rh[0]+=s;q.lh[0]+=s*.48}
+ q.lf[1]=Math.max(5,q.lf[1]);q.rf[1]=Math.max(5,q.rf[1]);
+ if(name==="saw"){const s=Math.sin(t*12)*20*u;q.rh[0]+=s}
  return q;
 }
-const px=2.42/560;
-function solve(p){
+export const px=2.42/560;
+export function blendPose(a,b,t){const u=clamp(t);const p={lean:mix(a.lean,b.lean,u),bend:mix(a.bend,b.bend,u)};for(const k of ["lh","rh","lf","rf"])p[k]=lerp2(a[k],b[k],u);return p;}
+// Side-step gait: the lead foot swings first, the other remains fixed in world space.
+export function stepPose(progress,direction=1,cycles=2,held=false){const travel=clamp(progress)*cycles,cycle=Math.floor(travel),phase=travel-cycle,stride=58;const lead=phase<.5?smooth(phase*2):1,trail=phase<.5?0:smooth((phase-.5)*2);const lift1=phase<.5?Math.sin(phase*2*Math.PI)*22:0,lift2=phase<.5?0:Math.sin((phase-.5)*2*Math.PI)*22;const root=travel*stride;const offset=(step)=>direction*(cycle*stride+step*stride-root);const p=poseAt("rest",0,1);p.lean=direction*.055*Math.sin(phase*Math.PI);p.bend=5*Math.sin(phase*Math.PI);p.lf=[-43+offset(direction<0?lead:trail),5+(direction<0?lift1:lift2)];p.rf=[43+offset(direction>0?lead:trail),5+(direction>0?lift1:lift2)];p.lh=[-80,225+Math.sin(phase*2*Math.PI)*20];p.rh=held?[112,280]:[80,225-Math.sin(phase*2*Math.PI)*20];return {pose:p,x:direction*root*px};}
+export function solve(p){
  const hip=[p.lean*55,192-p.bend],sh=[p.lean*140,341-p.bend];
  const hL=[hip[0]-37,hip[1]],hR=[hip[0]+37,hip[1]],sL=[sh[0]-52,sh[1]],sR=[sh[0]+52,sh[1]];
  const l=elbow(sL,p.lh,96,100,-1),r=elbow(sR,p.rh,96,100,1);
- const legL=elbow(hL,p.lf,110,105,1),legR=elbow(hR,p.rf,110,105,-1);
+ const legL=elbow(hL,p.lf,101,100,-1),legR=elbow(hR,p.rf,101,100,1);
  return {hip,sh,hL,hR,sL,sR,l,r,legL,legR,head:[sh[0]+p.lean*75,440-p.bend]};
 }
-export function contact(name,t,amount=1,side="right"){const s=solve(poseAt(name,t,amount));const h=side==="left"?s.l.end:s.r.end;return [h[0]*px,h[1]*px,.025];}
+export function contact(name,t,amount=1,side="right",pose){const s=solve(pose||poseAt(name,t,amount));const h=side==="left"?s.l.end:s.r.end;return [h[0]*px,h[1]*px,.025];}
 const ink="#201a22";
 function paint(ctx,kind,p,t,face){
  const s=solve(p);
@@ -52,7 +57,7 @@ function paint(ctx,kind,p,t,face){
  const skin=rad(0,442,123,"#fffdf7","#d1cbd2");
  const colors=kind==="patient"?["#5486a2","#244456"]:kind==="rail"?["#53aaa3","#226767"]:["#f6f4ef","#aeb5c0"];
  // feet, legs, back arm, torso, front arm, head; fixed limb lengths.
- for(const [anchor,leg] of [[s.hL,s.legL],[s.hR,s.legR]]){stroke([anchor,leg.joint,leg.end],"#2d2932",8);ell(leg.end[0]+7,leg.end[1]+4,22,9,"#25232b",3)}
+ for(const [anchor,leg] of [[s.hL,s.legL],[s.hR,s.legR]]){stroke([anchor,leg.joint,leg.end],"#2d2932",8);ell(leg.end[0]+7,leg.end[1]+5,19,8,"#25232b",3)}
  stroke([s.sL,s.l.joint,s.l.end],kind==="researcher"?"#c6cbd2":"#25232b",kind==="researcher"?13:8);
  ell(...s.l.end,13,13,skin,4);
  const [hx,hy]=s.hip,[sx,sy]=s.sh;
@@ -76,8 +81,8 @@ function paint(ctx,kind,p,t,face){
  else path("#4a2934",()=>{ctx.moveTo(-24,-38);ctx.quadraticCurveTo(0,-53,24,-38);ctx.quadraticCurveTo(0,-65,-24,-38)},3);
  ctx.restore();ctx.restore();
 }
-export function Puppet({kind="researcher",position=[0,0,0],yaw=0,scale=1,t=0,action="rest",amount=1,face="smile",children}){
- const p=poseAt(action,t,amount),canvas=useMemo(()=>{const c=document.createElement("canvas");c.width=512;c.height=600;return c},[]);
+export function Puppet({kind="researcher",position=[0,0,0],yaw=0,scale=1,t=0,action="rest",amount=1,face="smile",pose,children}){
+ const p=pose||poseAt(action,t,amount),canvas=useMemo(()=>{const c=document.createElement("canvas");c.width=512;c.height=600;return c},[]);
  const tex=useMemo(()=>{const q=new T.CanvasTexture(canvas);q.colorSpace=T.SRGBColorSpace;q.generateMipmaps=false;q.minFilter=T.LinearFilter;return q},[canvas]);
  paint(canvas.getContext("2d"),kind,p,t,face);tex.needsUpdate=true;
  useEffect(()=>()=>tex.dispose(),[tex]);
