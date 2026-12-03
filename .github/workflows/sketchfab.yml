@@ -1,5 +1,8 @@
 name: Sketchfab MCP assets
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sketchfab.yml']
   workflow_dispatch:
     inputs:
       operation:
@@ -26,11 +29,11 @@ jobs:
       - name: Invoke original Sketchfab MCP
         env:
           SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
-          OPERATION: ${{ inputs.operation }}
-          QUERY: ${{ inputs.query }}
+          OPERATION: ${{ inputs.operation || 'search' }}
+          QUERY: ${{ inputs.query || 'historical village' }}
         run: node scripts/sketchfab.mjs "$OPERATION" "$QUERY"
       - name: Upload results and licensed assets
-        if: success()
+        if: success() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: sketchfab-results
