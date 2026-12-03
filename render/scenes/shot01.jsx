@@ -24,7 +24,7 @@ export function poses(t){
  const tremor=Math.sin(t*33)*.013*fear, flinch=fear*(1-.22*withdraw), dodge=ease((t-1.04)/.40), settle=ease((t-1.48)/.48);
  const reach=present*(1-.72*withdraw),anticipate=Math.sin(Math.PI*ease(t/.35));
  const doc={x:-.62,hip:[-.015,.705-.015*anticipate],shoulder:[.035+.065*reach,1.31-.025*anticipate],head:[.065+.07*reach,1.75+.025*withdraw],left:point([-.24,.82],[-.30,.99],withdraw),right:point([.34,1.05],[.49,1.32],reach),tilt:-.035-.09*reach+.12*withdraw,neckCompress:.010*reach+.006*anticipate,face:"focused"};
- const pat={x:.62,hip:[.025+.025*flinch,.71-.023*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor+.12*dodge-.07*settle,1.75-.055*flinch-.09*dodge+.05*settle+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25+.06*flinch+tremor,1.38-.035*flinch],fear),right:point([.30,.81],[.34+.08*flinch+tremor+.08*dodge,1.40-.035*flinch+.13*dodge-.08*settle+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+.22*dodge-.15*settle+Math.sin(t*18)*.035*fear,neckCompress:.024*flinch+.012*dodge-.009*settle,face:fear>.24?"fear":"neutral"};
+ const pat={x:.62,hip:[.025+.065*flinch+.045*dodge,.71-.045*flinch-.018*dodge],step:.10*dodge,shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor+.12*dodge-.07*settle,1.75-.055*flinch-.09*dodge+.05*settle+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25-.045*dodge+.09*settle+tremor,1.38-.035*flinch-.17*settle],fear),right:point([.30,.81],[.34+.08*flinch+tremor+.08*dodge,1.40-.035*flinch-.14*dodge-.12*settle+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+.22*dodge-.15*settle+Math.sin(t*18)*.035*fear,neckCompress:.024*flinch+.012*dodge-.009*settle,face:fear>.24?"fear":"neutral"};
  return {doc,pat,present,fear,flinch,angle:lerp(.78,.02,reach)};
 }
 const canvasTexture=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
@@ -35,8 +35,8 @@ function paint(ctx,p,doctor,t){
  const stroke=(pts,color,w)=>{ctx.beginPath();ctx.moveTo(...pts[0]);pts.slice(1).forEach(q=>ctx.lineTo(...q));ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=ink;ctx.lineWidth=w+.024;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()};
  const grad=(x,y,r,a,b)=>{const g=ctx.createRadialGradient(x-r*.32,y+r*.35,.005,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
  const [hx,hy]=p.hip,[sx,sy]=p.shoulder;const hc=headCenter(p);const skin=grad(hc[0],hc[1],.34,"#fffdf6","#c2c3d0");
- const legs=[[-1,-.15],[1,.15]];
- for(const [s,x] of legs){const a=[hx+s*.10,hy],b=[x,.045];const k=joint(a,b,.34,.34,s);stroke([a,k,b],"#333441",.028);ell(x+s*.019,.033,.082,.026,"#242832",.012)}
+ const legs=[[-1,-.15],[1,.15+(p.step||0)]];
+ for(const [s,x] of legs){const a=[hx+s*.10,hy],b=[x,.045];const k=joint(a,b,.37,.37,s);stroke([a,k,b],"#333441",.028);ell(x+s*.019,.033,.082,.026,"#242832",.012)}
  const ls=[sx-.16,sy-.035],rs=[sx+.16,sy-.035];
  const la=joint(ls,p.left,.265,.275,doctor?-1:1),ra=joint(rs,p.right,.265,.275,-1);
  const sleeve=doctor?"#cbd5dd":"#2d4859";
@@ -125,7 +125,7 @@ export function orbitPosition(target,radius,azimuth,elevation){
 function Camera({t,p}){const {camera}=useThree();useLayoutEffect(()=>{
  if(t<.73){
   const u=ease(t/.73),target=[lerp(.03,.14,u),lerp(1.16,1.30,u),0];
-  camera.position.set(...orbitPosition(target,lerp(6.9,5.85,u),lerp(-.45,.03,u),lerp(.22,.04,u)));camera.lookAt(...target);camera.fov=40;
+  camera.position.set(...orbitPosition(target,lerp(6.4,5.65,u),lerp(-.45,.03,u),lerp(.22,.04,u)));camera.lookAt(...target);camera.fov=40;
  }else if(t<1.17){
   const u=ease((t-.73)/.44),target=[p.doc.x+p.doc.right[0]+.085,p.doc.right[1]+.015,.035];
   camera.position.set(...orbitPosition(target,lerp(2.25,2.03,u),lerp(-.40,.54,u),lerp(.43,.12,u)));camera.lookAt(...target);camera.fov=37;
@@ -134,7 +134,7 @@ function Camera({t,p}){const {camera}=useThree();useLayoutEffect(()=>{
   camera.position.set(...orbitPosition(target,lerp(3.8,2.85,u),lerp(.58,.22,u),lerp(-.10,.12,u)));camera.lookAt(...target);camera.fov=40;
  }
  camera.updateProjectionMatrix()},[camera,t,p]);return null;}
-function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t} p={p}/><ambientLight intensity={.40}/><hemisphereLight intensity={.85} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={3.1} color="#fff1d4" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-.0002}/><directionalLight position={[3,3,-2]} intensity={2.0} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
+function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t} p={p}/><ambientLight intensity={.24}/><hemisphereLight intensity={.65} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={3.6} color="#ffe3bd" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-radius={4} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-.0002}/><directionalLight position={[3,3,-2]} intensity={2.0} color="#9cd9f5"/><pointLight position={[-1.55,1.65,-1.4]} color="#ffd3a0" intensity={4} distance={3} decay={2}/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
 const Film=()=>{const t=useCurrentFrame()/FPS;return <AbsoluteFill style={{fontFamily:"Arial,sans-serif",backgroundColor:"#384f60"}}>
  <ThreeCanvas width={W} height={H} shadows camera={{position:[0,1.3,6.25],fov:40}}><Scene t={t}/></ThreeCanvas>
  <AbsoluteFill style={{background:"linear-gradient(180deg,rgba(8,13,20,.24),transparent 20%,transparent 70%,rgba(8,13,20,.38))"}}/>
