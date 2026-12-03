@@ -19,10 +19,10 @@ function joint(a,b,l1,l2,sign){
 }
 export function poses(t){
  const present=ease((t-.02)/.58),fear=ease((t-.37)/.40),withdraw=ease((t-1.08)/.75);
- const tremor=Math.sin(t*33)*.013*fear, flinch=fear*(1-.22*withdraw);
+ const tremor=Math.sin(t*33)*.013*fear, flinch=fear*(1-.22*withdraw), dodge=ease((t-1.04)/.40), settle=ease((t-1.48)/.48);
  const reach=present*(1-.72*withdraw),anticipate=Math.sin(Math.PI*ease(t/.35));
  const doc={x:-.62,hip:[-.015,.705-.015*anticipate],shoulder:[.035+.065*reach,1.31-.025*anticipate],head:[.065+.07*reach,1.75+.025*withdraw],left:point([-.24,.82],[-.30,.99],withdraw),right:point([.34,1.05],[.49,1.32],reach),tilt:-.035-.09*reach+.12*withdraw,face:"focused"};
- const pat={x:.62,hip:[.025+.025*flinch,.71-.023*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor,1.75-.055*flinch+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25+.06*flinch+tremor,1.38-.035*flinch],fear),right:point([.30,.81],[.34+.08*flinch+tremor,1.40-.035*flinch+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+Math.sin(t*18)*.035*fear,face:fear>.24?"fear":"neutral"};
+ const pat={x:.62,hip:[.025+.025*flinch,.71-.023*flinch],shoulder:[.025+.12*flinch,1.30-.035*flinch],head:[.035+.19*flinch+tremor+.12*dodge-.07*settle,1.75-.055*flinch-.09*dodge+.05*settle+Math.sin(t*20)*.012*fear],left:point([-.30,.81],[-.25+.06*flinch+tremor,1.38-.035*flinch],fear),right:point([.30,.81],[.34+.08*flinch+tremor+.08*dodge,1.40-.035*flinch+.13*dodge-.08*settle+Math.sin(t*23)*.018*fear],fear),tilt:-.02+.15*flinch+.22*dodge-.15*settle+Math.sin(t*18)*.035*fear,face:fear>.24?"fear":"neutral"};
  return {doc,pat,present,fear,flinch,angle:lerp(.78,.02,reach)};
 }
 const canvasTexture=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
@@ -87,7 +87,7 @@ function Room(){
  </>;
 }
 function Camera({t}){const {camera}=useThree();useLayoutEffect(()=>{
- if(t<1.03){const u=ease(t/1.03);camera.position.set(lerp(-1.65,-.55,u),lerp(1.55,1.48,u),lerp(6.45,4.65,u));camera.lookAt(lerp(.04,-.13,u),lerp(1.10,1.33,u),0);}
+ if(t<1.03){const u=ease(t/1.03);camera.position.set(lerp(-1.65,-.55,u),lerp(1.55,1.48,u),lerp(6.45,5.35,u));camera.lookAt(lerp(.04,.13,u),lerp(1.10,1.33,u),0);}
  else{const u=ease((t-1.03)/.97);camera.position.set(lerp(1.15,1.52,u),lerp(1.73,1.84,u),lerp(3.80,3.15,u));camera.lookAt(lerp(.52,.67,u),lerp(1.43,1.58,u),0);}
  camera.updateProjectionMatrix()},[camera,t]);return null;}
 function Scene({t}){const p=poses(t);return <><color attach="background" args={["#405966"]}/><fog attach="fog" args={["#5e7885",9,20]}/><Camera t={t}/><ambientLight intensity={.7}/><hemisphereLight intensity={1.1} color="#c6ddeb" groundColor="#485a68"/><directionalLight position={[-3,5,5]} intensity={2.5} color="#fff1d4"/><directionalLight position={[3,3,-2]} intensity={1.5} color="#9cd9f5"/><Room/><Actor p={p.doc} doctor t={t}/><Actor p={p.pat} doctor={false} t={t}/><Syringe p={p.doc} angle={p.angle}/></>}
