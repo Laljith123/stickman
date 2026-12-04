@@ -1,0 +1,49 @@
+name: Falkirk rig - grip and 360 degree camera validation
+on:
+  push:
+    branches: [main]
+    paths: ['render/falkirk-rig-test.jsx','.github/workflows/falkirk-rig.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rig-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Retrieve pinned director guidance
+        continue-on-error: true
+        run: |
+          if [ ! -f .agents/skills/directing-stickman-videos/SKILL.md ]; then bash scripts/install-director.sh; fi
+          cat .agents/skills/directing-stickman-videos/SKILL.md
+          cat .agents/skills/directing-stickman-videos/references/b6-character-binding.md
+      - name: Install original Remotion and Three.js
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Render actual orbit and grip
+        run: |
+          mkdir -p results/falkirk-rig
+          npx remotion render render/falkirk-rig-test.jsx FalkirkRigTest results/falkirk-rig/rig-orbit.mp4 --gl=swangle --concurrency=2 --timeout=120000 --codec=h264 --crf=18
+      - name: Decode and capture angle samples
+        run: |
+          ffprobe -v error -show_streams -show_format -of json results/falkirk-rig/rig-orbit.mp4 > results/falkirk-rig/validation.json
+          node -e 'const v=require("./results/falkirk-rig/validation.json");const a=v.streams.find(s=>s.codec_type==="video");if(a.width!==720||a.height!==1280||Number(a.nb_frames)!==240)process.exit(1)'
+          ffmpeg -v error -i results/falkirk-rig/rig-orbit.mp4 -f null -
+          for f in 0 45 90 134 179 180 210 239; do
+            ffmpeg -v error -i results/falkirk-rig/rig-orbit.mp4 -vf "select=eq(n\\,$f)" -frames:v 1 "results/falkirk-rig/frame-$f.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: falkirk-rig-orbit-test
+          path: results/falkirk-rig/
+          if-no-files-found: warn
+          retention-days: 30
