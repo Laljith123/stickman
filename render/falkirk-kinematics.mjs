@@ -22,7 +22,7 @@ export function solveArm(shoulder,wrist,pole,upper=.49,lower=.56){
 export function transferPose(progress){
   const u=Math.max(0,Math.min(1,progress)), theta=Math.PI*(u*u*(3-2*u));
   const R=12;
-  return {armAngle:theta, gondolas:[-1,1].map(sign=>({position:[sign*R*Math.sin(theta),12+sign*R*Math.cos(theta),0],localCounterRotation:-theta,worldRoll:0})), liftMetres:24, diameterMetres:35};
+  return {armAngle:theta, gondolas:[-1,1].map(sign=>({position:[-sign*R*Math.sin(theta),12+sign*R*Math.cos(theta),0],localCounterRotation:-theta,worldRoll:0})), liftMetres:24, diameterMetres:35};
 }
 
 export function audit(){
