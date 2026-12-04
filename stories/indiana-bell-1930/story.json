@@ -22,6 +22,10 @@
     {
       "name": "Contemporary 1932 report, National Library of New Zealand",
       "url": "https://paperspast.natlib.govt.nz/newspapers/ESD19320301.2.8.4"
+    },
+    {
+      "name": "Indiana Historical Society archival exterior photograph",
+      "url": "https://images.indianahistory.org/digital/collection/dc012/id/14979/"
     }
   ],
   "cast": {
@@ -341,15 +345,15 @@
       "id": 17,
       "start": 32,
       "end": 34,
-      "set": "switchboard",
+      "set": "foundation",
       "cast": [
-        "operator-a",
-        "clerk",
-        "operator-b"
+        "foreman",
+        "worker-a",
+        "worker-b"
       ],
-      "action": "Operator hands a note to passing clerk while colleague connects a call.",
-      "camera": "Over shoulder with handoff close-up.",
-      "sound": "Paper, room ambience",
+      "action": "Foreman watches chalk alignment mark on moving steel beam while two workers monitor roller supports; cut from switchboard activity to crew below.",
+      "camera": "Over-shoulder close-up of alignment marks, then reveal both workers and supported structure.",
+      "sound": "Steel creak, chalk scrape",
       "caption": "Outside, workers watched the supports"
     },
     {

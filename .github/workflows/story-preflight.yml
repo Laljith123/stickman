@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate story structure and timing
-        run: node scripts/story-preflight.mjs stories/indiana-bell-1930/story.json
+        run: node scripts/story-preflight.mjs
       - name: Check narration script syntax (no API usage)
         run: node --check scripts/story-narration.mjs
       - name: Test shared timeline
