@@ -30,8 +30,14 @@ jobs:
         run: |
           mkdir -p results/indiana-bell-test
           timeout 300s node scripts/indiana-bell-test-assets.mjs || { echo '[]' > render/indiana-bell/test-assets.json; echo '[]' > results/indiana-bell-test/attribution.json; echo 'Asset unavailable; original prop fallback'; }
+      - name: Reject unverified period telephone (use original prop)
+        run: |
+          echo '[]' > render/indiana-bell/test-assets.json
+          echo '[]' > results/indiana-bell-test/attribution.json
       - name: Render 3 representative shots
         run: npx remotion render render/indiana-bell/test.jsx IndianaBellTest results/indiana-bell-test/preview.mp4 --gl=swangle --concurrency=2 --timeout=120000 --codec=h264 --crf=18
+      - name: Install media validation tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Decode test and create preview samples
         run: |
           ffprobe -v error -show_streams -show_format -of json results/indiana-bell-test/preview.mp4 > results/indiana-bell-test/validation.json
