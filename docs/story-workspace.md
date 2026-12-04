@@ -13,3 +13,6 @@
 
 ## Current status
 Story manifest, shared timing helpers and TTS adapter prepared; no Indiana Bell scene render or actual Mistral call yet. User must add API secret. Preflight only checks structure and deterministic math. Ultra-quality is a production target, not a verified result.
+
+## Agent handoff and graph
+Start with AGENTS.md, MEMORY.md and TASKS.md. Follow docs/hourly-agent-prompt.md for the manually configured hourly schedule. Graphify code-only index is built by separate read-only Actions workflow; see docs/graphify.md. Source-commit-stamped artifacts are derived context only. Update the ledger and checkpoint on every material iteration.
