@@ -17,7 +17,7 @@ Active story: Indiana Bell 1930. Updated 2026-12-04. States: TODO, IN_PROGRESS, 
 
 ## Current handoff
 - Next highest priority: IB-03 (inspect new representative artifact) then IB-04, with IB-05 in parallel only if credentials and authorized usage are available.
-- Active Indiana Bell representative workflow added; check push run before triggering another. Check latest branch and live Actions before triggering any job.
+- Active representative run 47325927533, graph run 47325927726 (source a30e867aeaf6bc93614ee4f9664291c554757123); do not duplicate. New preflight 47325927527 passed. Check latest branch and live Actions before triggering any job.
 - Current final deliverable: none.
 - Record each iteration in docs/indiana-bell-production-checkpoint.md with UTC timestamp, task IDs, source commit, run/artifact IDs, status, measured evidence, defects and next concrete action. Append history rather than deleting it.
 - If an active render exists, inspect its current status; do independent useful work only if it cannot invalidate that run. Do not duplicate renders. If branch changes, reconcile before writing.
