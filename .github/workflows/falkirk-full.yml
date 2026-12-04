@@ -1,0 +1,52 @@
+name: Falkirk full 60-second film
+on:
+  push:
+    branches: [main]
+    paths: ['render/falkirk-full.jsx','render/falkirk-story.json','scripts/falkirk-audio.mjs','scripts/falkirk-assets.mjs','.github/workflows/falkirk-full.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install original Remotion and Three.js
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
+      - name: Check narration dependencies
+        run: |
+          if ! command -v espeak-ng >/dev/null || ! command -v ffmpeg >/dev/null; then
+            timeout 90s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 update -qq
+            timeout 120s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 install -y -qq espeak-ng ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          espeak-ng --version
+      - name: Licensed asset discovery
+        env:
+          SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
+        run: |
+          mkdir -p results/falkirk public
+          timeout 360s node scripts/falkirk-assets.mjs || { echo 'Licensed asset search incomplete; procedural fallback'; echo '[]' > render/falkirk-assets.json; echo '[]' > results/falkirk/attribution.json; }
+      - name: Generate continuous chapter narration
+        run: node scripts/falkirk-audio.mjs
+      - name: Render full film with Remotion
+        run: npx remotion render render/falkirk-full.jsx FalkirkFull results/falkirk/falkirk-full.mp4 --gl=swangle --concurrency=3 --timeout=120000 --codec=h264 --crf=20
+      - name: Decode and validate
+        run: |
+          ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,nb_frames -show_entries format=duration -of json results/falkirk/falkirk-full.mp4 > results/falkirk/validation.json
+          node -e 'const v=require("./results/falkirk/validation.json");const a=v.streams.find(x=>x.codec_type==="video");if(a.width!==1080||a.height!==1920||+a.nb_frames!==1800||Math.abs(+v.format.duration-60)>.2||!v.streams.some(x=>x.codec_type==="audio"))process.exit(1)'
+          ffmpeg -v error -i results/falkirk/falkirk-full.mp4 -f null -
+          ffmpeg -v error -i results/falkirk/falkirk-full.mp4 -vf "fps=1/2,scale=180:320,tile=6x5" -frames:v 1 results/falkirk/beats.jpg
+          ffmpeg -hide_banner -i results/falkirk/falkirk-full.mp4 -af silencedetect=noise=-40dB:d=0.35 -vn -f null - 2> results/falkirk/audio-silence.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: falkirk-full-film
+          path: results/falkirk/
+          if-no-files-found: error
+          retention-days: 30
