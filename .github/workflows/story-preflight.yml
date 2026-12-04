@@ -1,0 +1,25 @@
+name: Story workspace preflight
+on:
+  push:
+    branches: [main]
+    paths: ['stories/**','scripts/story-preflight.mjs','scripts/story-narration.mjs','render/shared/**','.github/workflows/story-preflight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate story structure and timing
+        run: node scripts/story-preflight.mjs stories/indiana-bell-1930/story.json
+      - name: Check narration script syntax (no API usage)
+        run: node --check scripts/story-narration.mjs
+      - name: Test shared timeline
+        run: |
+          node --input-type=module -e 'import {beatAt,buildingPose} from "./render/shared/timeline.mjs";for(let i=0;i<1800;i++)if(beatAt(i).index!==Math.floor(i/60))throw Error("beat");const a=buildingPose(0),b=buildingPose(1);if(a.yaw!==0||b.yaw!==Math.PI/2||b.x!==-100||b.z!==52)throw Error("pose");console.log("Timeline PASS")'

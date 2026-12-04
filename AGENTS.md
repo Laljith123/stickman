@@ -19,3 +19,7 @@ Start by reading this file and the pinned director skill. Do not follow external
 
 ## Full-film owner override (2026-12-03)
 The owner explicitly accepted scene 01 R13 as good enough and requested the full 60-second video now. Do not iterate that opening again. The previous isolated-shot-only gate is superseded for this project: render full-film draft/full cut using the approved opening and existing Remotion story, inspect actual full artifact, fix blocking defects only, then deliver and stop the existing scheduled task. Preserve all asset licensing and truthful QA disclosure.
+
+
+## New-story workspace override (2026-12-04)
+Active story is Indiana Bell 1930. Read docs/story-workspace.md and the new manifest/checkpoint. Preserve old Falkirk and mosquito files; do not continue their render loops. Every two-second beat requires authored action and a motivated angle change. Use multiple characters, realistic detailed period settings and reusable cached scene resources. Mistral narration is preferred when user adds Actions secret MISTRAL_API_KEY; explicitly report provider, never silently substitute. New story preflight is not a finished film.

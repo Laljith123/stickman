@@ -1,0 +1,5 @@
+# Indiana Bell production checkpoint
+
+2026-12-04 — Owner requests reusable optimized workspace and a new engaging story, with more actors, realistic sets, rapid visual changes and Mistral narration. Selected the Indiana Bell headquarters move (Indianapolis, 1930). Source references in story.json; use 52 feet south, 90-degree turn, 100 feet west, continued telephone operations; about one month (sources disagree on exact end date). Do not claim everyone was unaware. Historical scene action is an illustrative reconstruction.
+
+Workspace preflight, shared beat/transform helpers and provider-selectable Mistral TTS adapter staged. 30 planned beats and 11 character roles; no new rendered scene yet. Previous Falkirk V2 is rejected and preserved, mosquito unchanged. New work must create real period environments, use licensed assets, animate meaningful multi-character action and grounded contact, and produce verified full 60-second render. No paid generation until user configures Mistral credential/authorizes use. No publication. Read docs/story-workspace.md before implementation. Keep source and each rendered version.

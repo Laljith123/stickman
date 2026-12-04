@@ -1,0 +1,552 @@
+{
+  "version": 1,
+  "slug": "indiana-bell-1930",
+  "title": "They Rotated an Entire Office Building While Everyone Worked",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "duration": 60,
+    "beatSeconds": 2
+  },
+  "historicalNote": "Reconstructed illustrative scenes, not archival footage. Motion is time-compressed. Avoid claiming no one noticed or giving a disputed precise completion date.",
+  "sources": [
+    {
+      "name": "Indiana Historical Society",
+      "url": "https://indianahistory.org/blog/instead-of-moving-mountains-they-moved-a-building/"
+    },
+    {
+      "name": "Encyclopedia of Indianapolis",
+      "url": "https://indyencyclopedia.org/indiana-bell/"
+    },
+    {
+      "name": "Contemporary 1932 report, National Library of New Zealand",
+      "url": "https://paperspast.natlib.govt.nz/newspapers/ESD19320301.2.8.4"
+    }
+  ],
+  "cast": {
+    "operator-a": "white-headed cartoon, navy blouse, 1930s headset, primary office character",
+    "operator-b": "cream blouse, dark skirt, period headset",
+    "operator-c": "teal blouse, period headset",
+    "clerk": "brown waistcoat, shirt and tie",
+    "engineer": "charcoal suit, glasses, rolled blueprint",
+    "foreman": "tan work jacket, flat cap",
+    "worker-a": "blue overalls, cap, work boots",
+    "worker-b": "olive coveralls, work boots",
+    "technician": "grey work coat, tool pouch",
+    "manager": "dark period suit",
+    "passerby": "period street clothes"
+  },
+  "assetQueries": [
+    "1930s brick office building exterior",
+    "vintage telephone switchboard",
+    "1930s telephone",
+    "vintage street car",
+    "industrial steel screw jack",
+    "steel roller railway track",
+    "1930s office desk"
+  ],
+  "chapters": [
+    [
+      "Imagine answering a telephone",
+      "while your entire office building",
+      "slowly turns beneath your feet."
+    ],
+    [
+      "In nineteen thirty, Indiana Bell",
+      "needed room for a bigger headquarters.",
+      "Demolition would disrupt its business."
+    ],
+    [
+      "So engineers proposed something astonishing.",
+      "Move the eight-story building",
+      "instead of tearing it down."
+    ],
+    [
+      "Workers installed steel supports",
+      "and rollers beneath the structure.",
+      "Teams operated jacks to move it."
+    ],
+    [
+      "First they shifted it fifty-two feet south.",
+      "Then they turned the building",
+      "through ninety degrees."
+    ],
+    [
+      "Inside, telephone operators kept working.",
+      "Outside, workers watched the supports",
+      "as the building crept along."
+    ],
+    [
+      "But what about all those connections?",
+      "Engineers extended the cables and pipes",
+      "so services could continue."
+    ],
+    [
+      "Even the entrance stayed usable",
+      "through a temporary moving walkway.",
+      "Business carried on during the move."
+    ],
+    [
+      "Finally, the building travelled",
+      "another hundred feet west.",
+      "The relocation took about a month."
+    ],
+    [
+      "They made room for a new headquarters",
+      "without shutting down the telephone exchange.",
+      "An office that moved while people worked."
+    ]
+  ],
+  "beats": [
+    {
+      "id": 1,
+      "start": 0,
+      "end": 2,
+      "set": "switchboard",
+      "cast": [
+        "operator-a",
+        "operator-b",
+        "clerk"
+      ],
+      "action": "Operator plugs a live cord into switchboard; colleague reaches for ringing phone; window view changes.",
+      "camera": "Extreme close-up on hand then rack focus to moving window.",
+      "sound": "Telephone bell, jack click",
+      "caption": "Imagine answering a telephone"
+    },
+    {
+      "id": 2,
+      "start": 2,
+      "end": 4,
+      "set": "street",
+      "cast": [
+        "foreman",
+        "worker-a",
+        "worker-b",
+        "passerby"
+      ],
+      "action": "Entire building visibly rotates in a labelled time compression; passersby turn and point.",
+      "camera": "Low dolly beside period street car, tilt to eight floors.",
+      "sound": "Steel rumble, street ambience",
+      "caption": "while your entire office building"
+    },
+    {
+      "id": 3,
+      "start": 4,
+      "end": 6,
+      "set": "cutaway",
+      "cast": [
+        "operator-a",
+        "worker-a",
+        "worker-b"
+      ],
+      "action": "Split cutaway reveals office activity above rolling foundations; foreground steel roller turns.",
+      "camera": "Crane down through exterior into foundation cutaway.",
+      "sound": "Rolling steel",
+      "caption": "slowly turns beneath your feet."
+    },
+    {
+      "id": 4,
+      "start": 6,
+      "end": 8,
+      "set": "street",
+      "cast": [
+        "foreman",
+        "clerk",
+        "passerby"
+      ],
+      "action": "Clerk arrives through entrance; foreman surveys crowded plot; pedestrians cross behind.",
+      "camera": "Street-level tracking shot.",
+      "sound": "Footsteps, traffic",
+      "caption": "In nineteen thirty, Indiana Bell"
+    },
+    {
+      "id": 5,
+      "start": 8,
+      "end": 10,
+      "set": "planning-office",
+      "cast": [
+        "engineer",
+        "foreman",
+        "manager"
+      ],
+      "action": "Engineer unfolds site plan; manager points to proposed building footprint.",
+      "camera": "Over-shoulder desk orbit.",
+      "sound": "Paper rustle",
+      "caption": "needed room for a bigger headquarters."
+    },
+    {
+      "id": 6,
+      "start": 10,
+      "end": 12,
+      "set": "planning-office",
+      "cast": [
+        "engineer",
+        "manager"
+      ],
+      "action": "Manager stops demolition proposal with hand; engineer shifts miniature building on plan.",
+      "camera": "Top-down insert then angled push.",
+      "sound": "Pencil tap",
+      "caption": "Demolition would disrupt its business."
+    },
+    {
+      "id": 7,
+      "start": 12,
+      "end": 14,
+      "set": "planning-office",
+      "cast": [
+        "engineer",
+        "foreman",
+        "manager"
+      ],
+      "action": "Engineer rotates scale model exactly a quarter turn; coworkers lean closer.",
+      "camera": "Macro on model then face reaction.",
+      "sound": "Model scrape",
+      "caption": "So engineers proposed something astonishing."
+    },
+    {
+      "id": 8,
+      "start": 14,
+      "end": 16,
+      "set": "street",
+      "cast": [
+        "worker-a",
+        "worker-b",
+        "foreman"
+      ],
+      "action": "Workers measure foundation while foreman checks drawing; eight floors remain visible.",
+      "camera": "Wide crane rising alongside facade.",
+      "sound": "Tape measure, worksite",
+      "caption": "Move the eight-story building"
+    },
+    {
+      "id": 9,
+      "start": 16,
+      "end": 18,
+      "set": "street",
+      "cast": [
+        "operator-a",
+        "clerk",
+        "worker-a"
+      ],
+      "action": "Office clerk opens door as worker rolls support cart past; contrast normal work with engineering.",
+      "camera": "Match cut from model to full building.",
+      "sound": "Door, trolley",
+      "caption": "instead of tearing it down."
+    },
+    {
+      "id": 10,
+      "start": 18,
+      "end": 20,
+      "set": "foundation",
+      "cast": [
+        "worker-a",
+        "worker-b",
+        "foreman"
+      ],
+      "action": "Workers position steel beams beneath schematic supported structure.",
+      "camera": "Low angle under beam, foreground occlusion.",
+      "sound": "Steel clank",
+      "caption": "Workers installed steel supports"
+    },
+    {
+      "id": 11,
+      "start": 20,
+      "end": 22,
+      "set": "foundation",
+      "cast": [
+        "worker-a",
+        "worker-b"
+      ],
+      "action": "Roller turns against rail while load remains supported; worker points at contact.",
+      "camera": "Macro cross-section with rolling contact.",
+      "sound": "Metal rolling",
+      "caption": "and rollers beneath the structure."
+    },
+    {
+      "id": 12,
+      "start": 22,
+      "end": 24,
+      "set": "foundation",
+      "cast": [
+        "worker-a",
+        "worker-b",
+        "foreman"
+      ],
+      "action": "Two workers turn jack handles with shared grip transforms; foreman signals.",
+      "camera": "Medium tracking, cut to hand and handle.",
+      "sound": "Ratchet, synchronized steps",
+      "caption": "Teams operated jacks to move it."
+    },
+    {
+      "id": 13,
+      "start": 24,
+      "end": 26,
+      "set": "street",
+      "cast": [
+        "foreman",
+        "passerby",
+        "worker-a"
+      ],
+      "action": "Building translates south relative to chalk marks and fixed neighboring facade; time compressed.",
+      "camera": "Elevated view with fixed ground reference.",
+      "sound": "Low rumble",
+      "caption": "First they shifted it fifty-two feet south."
+    },
+    {
+      "id": 14,
+      "start": 26,
+      "end": 28,
+      "set": "foundation",
+      "cast": [
+        "worker-a",
+        "worker-b"
+      ],
+      "action": "Show roller track changing direction with supported structure; workers adjust position.",
+      "camera": "Tracking macro along guide rail.",
+      "sound": "Ratchet clicks",
+      "caption": "Then they turned the building"
+    },
+    {
+      "id": 15,
+      "start": 28,
+      "end": 30,
+      "set": "street",
+      "cast": [
+        "foreman",
+        "passerby",
+        "worker-b"
+      ],
+      "action": "Building turns 90 degrees about its pivot, clearly labeled time compressed; people watch from safe distance.",
+      "camera": "High aerial arc, distinct from actual building rotation.",
+      "sound": "Cinematic rise",
+      "caption": "through ninety degrees."
+    },
+    {
+      "id": 16,
+      "start": 30,
+      "end": 32,
+      "set": "switchboard",
+      "cast": [
+        "operator-a",
+        "operator-b",
+        "operator-c"
+      ],
+      "action": "Three operators answer and connect calls at period switchboards; cords bend with hands.",
+      "camera": "Side dolly along switchboard row.",
+      "sound": "Ringing, plugs",
+      "caption": "Inside, telephone operators kept working."
+    },
+    {
+      "id": 17,
+      "start": 32,
+      "end": 34,
+      "set": "switchboard",
+      "cast": [
+        "operator-a",
+        "clerk",
+        "operator-b"
+      ],
+      "action": "Operator hands a note to passing clerk while colleague connects a call.",
+      "camera": "Over shoulder with handoff close-up.",
+      "sound": "Paper, room ambience",
+      "caption": "Outside, workers watched the supports"
+    },
+    {
+      "id": 18,
+      "start": 34,
+      "end": 36,
+      "set": "foundation",
+      "cast": [
+        "foreman",
+        "worker-a",
+        "worker-b"
+      ],
+      "action": "Foreman checks alignment marks; crew advances jack in coordinated action.",
+      "camera": "Reverse low angle with foreground jack.",
+      "sound": "Steel creak",
+      "caption": "as the building crept along."
+    },
+    {
+      "id": 19,
+      "start": 36,
+      "end": 38,
+      "set": "utility-cutaway",
+      "cast": [
+        "engineer",
+        "technician"
+      ],
+      "action": "Engineer follows telephone cable route; technician opens cable junction box.",
+      "camera": "Camera moves along cable into close-up.",
+      "sound": "Electrical room hum",
+      "caption": "But what about all those connections?"
+    },
+    {
+      "id": 20,
+      "start": 38,
+      "end": 40,
+      "set": "utility-cutaway",
+      "cast": [
+        "technician",
+        "worker-a"
+      ],
+      "action": "Flexible cable loop changes curvature as building moves; worker guides it without pulling tight.",
+      "camera": "Macro orbit on cable slack.",
+      "sound": "Cable movement",
+      "caption": "Engineers extended the cables and pipes"
+    },
+    {
+      "id": 21,
+      "start": 40,
+      "end": 42,
+      "set": "utility-cutaway",
+      "cast": [
+        "technician",
+        "engineer"
+      ],
+      "action": "Schematic flexible pipes maintain connection as floor shifts; switches remain lit.",
+      "camera": "Cutaway lateral tracking.",
+      "sound": "Water/utility ambience",
+      "caption": "so services could continue."
+    },
+    {
+      "id": 22,
+      "start": 42,
+      "end": 44,
+      "set": "walkway",
+      "cast": [
+        "clerk",
+        "operator-a",
+        "passerby"
+      ],
+      "action": "Clerk steps from fixed pavement onto temporary walkway and enters building.",
+      "camera": "Ground-level tracking with planted feet.",
+      "sound": "Footsteps",
+      "caption": "Even the entrance stayed usable"
+    },
+    {
+      "id": 23,
+      "start": 44,
+      "end": 46,
+      "set": "walkway",
+      "cast": [
+        "worker-a",
+        "foreman",
+        "clerk"
+      ],
+      "action": "Walkway adjusts its alignment in a time-compressed cutaway; handrail remains supported.",
+      "camera": "High oblique view.",
+      "sound": "Steel sliding",
+      "caption": "through a temporary moving walkway."
+    },
+    {
+      "id": 24,
+      "start": 46,
+      "end": 48,
+      "set": "switchboard",
+      "cast": [
+        "operator-a",
+        "operator-b",
+        "operator-c",
+        "clerk"
+      ],
+      "action": "Office stays active: cords plug in, clerk sorts papers, phone rings.",
+      "camera": "Continuous room dolly with foreground desks.",
+      "sound": "Office chatter, phone",
+      "caption": "Business carried on during the move."
+    },
+    {
+      "id": 25,
+      "start": 48,
+      "end": 50,
+      "set": "street",
+      "cast": [
+        "foreman",
+        "worker-a",
+        "worker-b"
+      ],
+      "action": "Rotated building translates west past fixed pavement markers.",
+      "camera": "Wide side tracking with before/after ghost footprint.",
+      "sound": "Low rumble",
+      "caption": "Finally, the building travelled"
+    },
+    {
+      "id": 26,
+      "start": 50,
+      "end": 52,
+      "set": "foundation",
+      "cast": [
+        "worker-a",
+        "worker-b",
+        "foreman"
+      ],
+      "action": "Final support position is checked; engineer marks completed alignment.",
+      "camera": "Close-up measuring scale then foreman reaction.",
+      "sound": "Pencil, jack stop",
+      "caption": "another hundred feet west."
+    },
+    {
+      "id": 27,
+      "start": 52,
+      "end": 54,
+      "set": "street",
+      "cast": [
+        "engineer",
+        "foreman",
+        "passerby"
+      ],
+      "action": "Month-long move summarized via clearly labeled timelapse and changing daylight.",
+      "camera": "High-angle time-compressed montage.",
+      "sound": "Clock tick, wind",
+      "caption": "The relocation took about a month."
+    },
+    {
+      "id": 28,
+      "start": 54,
+      "end": 56,
+      "set": "planning-office",
+      "cast": [
+        "engineer",
+        "manager",
+        "foreman"
+      ],
+      "action": "Plan shows newly cleared plot; engineer places new headquarters model.",
+      "camera": "Overhead match cut from street footprint.",
+      "sound": "Paper, model click",
+      "caption": "They made room for a new headquarters"
+    },
+    {
+      "id": 29,
+      "start": 56,
+      "end": 58,
+      "set": "switchboard",
+      "cast": [
+        "operator-a",
+        "operator-b",
+        "operator-c"
+      ],
+      "action": "Final call connects; operator smiles, coworkers keep working.",
+      "camera": "Close-up cord connection then wider room reveal.",
+      "sound": "Telephone click",
+      "caption": "without shutting down the telephone exchange."
+    },
+    {
+      "id": 30,
+      "start": 58,
+      "end": 60,
+      "set": "street",
+      "cast": [
+        "engineer",
+        "foreman",
+        "worker-a",
+        "worker-b",
+        "clerk",
+        "passerby"
+      ],
+      "action": "Hero view of relocated building, cleared plot and active street; crew shakes hands.",
+      "camera": "Wide crane pullback with period foreground traffic.",
+      "sound": "Music payoff, street ambience",
+      "caption": "An office that moved while people worked."
+    }
+  ]
+}
