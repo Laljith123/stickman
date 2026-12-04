@@ -1,0 +1,47 @@
+name: Indiana Bell representative scene test
+on:
+  push:
+    branches: [main]
+    paths: ['render/indiana-bell/**','render/shared/period-rig.jsx','scripts/indiana-bell-test-assets.mjs','.github/workflows/indiana-bell-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: indiana-bell-test
+  cancel-in-progress: false
+jobs:
+  representative-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install original Remotion and Three.js
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
+      - name: Audit contact targets before rendering
+        run: node scripts/indiana-bell-test-ik.mjs
+      - name: Licensed period telephone
+        env:
+          SKETCHFAB_API_KEY: ${{ secrets.SKETCHFAB_API_KEY }}
+        run: |
+          mkdir -p results/indiana-bell-test
+          timeout 300s node scripts/indiana-bell-test-assets.mjs || { echo '[]' > render/indiana-bell/test-assets.json; echo '[]' > results/indiana-bell-test/attribution.json; echo 'Asset unavailable; original prop fallback'; }
+      - name: Render 3 representative shots
+        run: npx remotion render render/indiana-bell/test.jsx IndianaBellTest results/indiana-bell-test/preview.mp4 --gl=swangle --concurrency=2 --timeout=120000 --codec=h264 --crf=18
+      - name: Decode test and create preview samples
+        run: |
+          ffprobe -v error -show_streams -show_format -of json results/indiana-bell-test/preview.mp4 > results/indiana-bell-test/validation.json
+          node -e 'const v=require("./results/indiana-bell-test/validation.json");const a=v.streams.find(x=>x.codec_type==="video");if(a.width!==720||a.height!==1280||Number(a.nb_frames)!==180)process.exit(1)'
+          ffmpeg -v error -i results/indiana-bell-test/preview.mp4 -f null -
+          ffmpeg -v error -i results/indiana-bell-test/preview.mp4 -vf 'fps=4,scale=180:320,tile=6x4' -frames:v 1 results/indiana-bell-test/frames.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: indiana-bell-representative-test
+          path: results/indiana-bell-test/
+          retention-days: 30
+          if-no-files-found: error
