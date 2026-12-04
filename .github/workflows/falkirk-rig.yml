@@ -9,7 +9,7 @@ permissions:
 jobs:
   rig-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,8 +26,14 @@ jobs:
       - name: Install original Remotion and Three.js
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund remotion@4.0.390 @remotion/cli@4.0.390 @remotion/three@4.0.390 react@18.3.1 react-dom@18.3.1 three@0.170.0 @react-three/fiber@8.17.10
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+      - name: Verify runner FFmpeg (bounded fallback)
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            timeout 90s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -qq
+            timeout 120s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
       - name: Render actual orbit and grip
         run: |
           mkdir -p results/falkirk-rig
@@ -45,5 +51,5 @@ jobs:
         with:
           name: falkirk-rig-orbit-test
           path: results/falkirk-rig/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
