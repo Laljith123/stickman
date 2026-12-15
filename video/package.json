@@ -1,0 +1,24 @@
+{
+  "name": "youtubestickman-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:sample": "remotion render src/index.ts Sample out/sample.mp4",
+    "still:sheet": "remotion still src/index.ts CharacterSheet ../character/sheet.png"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.4.0",
+    "@remotion/cli": "^4.0.548",
+    "@remotion/three": "^4.0.548",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "^4.0.548",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2"
+  }
+}

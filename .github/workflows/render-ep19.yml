@@ -1,0 +1,161 @@
+name: Render EP19 (20 parallel jobs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "quick-test: 20 tiny frames, checks everything works. Then run full."
+        type: choice
+        default: quick-test
+        options: [quick-test, full]
+      quality:
+        description: "Used by full mode"
+        type: choice
+        default: 1080p
+        options: [1080p, 720p-faster]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-ep19-${{ inputs.mode }}
+  cancel-in-progress: false
+
+env:
+  BLENDER: blender-5.3.0-linux-x64
+
+jobs:
+  render:
+    name: render ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Blender
+        id: blender
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: ${{ env.BLENDER }}
+
+      - name: Download Blender
+        if: steps.blender.outputs.cache-hit != 'true'
+        run: |
+          base=https://download.blender.org/release/Blender5.3
+          curl -fsSL --retry 5 -O "$base/$BLENDER.tar.xz"
+          curl -fsSL --retry 5 "$base/blender-5.3.0.sha256" | grep "$BLENDER.tar.xz" | sha256sum -c -
+          mkdir -p ~/blender && tar -xf "$BLENDER.tar.xz" -C ~/blender --strip-components=1 && rm "$BLENDER.tar.xz"
+
+      - name: Install libraries and unpack the characters
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 python3-pil > /dev/null
+          /usr/bin/python3 cloud/unpack_sprites.py cloud/ep19/sprites work/sprites
+
+      - name: Render frames
+        env:
+          EP18_CPU: only
+          EP19_FAST: "1"
+          SHARD: ${{ matrix.shard }}
+          MODE: ${{ inputs.mode }}
+          QUALITY: ${{ inputs.quality }}
+        run: |
+          export EP18_THREADS=$(nproc)
+          mkdir -p work/frames
+          if [ "$MODE" = quick-test ]; then
+            pct=20; spl=4; start=$((SHARD * 57)); end=$start; step=1
+          else
+            start=$SHARD; end=1149; step=20
+            if [ "$QUALITY" = 1080p ]; then
+              pct=100; spl=8
+              cp cloud/ep19/done/f*.jpg work/frames/ 2>/dev/null || true   # frames the laptop already finished
+            else pct=67; spl=12; fi
+          fi
+          touch work/started
+          want=$(seq $start $step $end | wc -l)
+          for try in 1 2 3; do
+            ~/blender/blender -b --factory-startup --python pipeline/blender/ep19_full.py -- \
+              full "$PWD/work/sprites" "$PWD/work/frames" $pct $spl $start $end $step 1 | grep --line-buffered -E "Saved:|^DONE|^BAKED|Error|Traceback|File " || true
+            have=0; for f in $(seq -f "%04g" $start $step $end); do [ -s work/frames/f$f.jpg ] && have=$((have + 1)); done
+            echo "frames $have / $want"
+            [ $have -ge $want ] && break
+          done
+          [ $have -ge $want ]
+
+      - name: Keep only the new frames
+        if: always()
+        run: |
+          mkdir -p out
+          [ -f work/started ] && find work/frames -name "f*.jpg" -size +0 -newer work/started -exec cp {} out/ \; || true
+          ls out | wc -l
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ inputs.mode }}-${{ matrix.shard }}
+          path: out/
+          retention-days: 7
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: ignore
+
+  video:
+    name: join video and sound
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-${{ inputs.mode }}-*
+          path: new
+          merge-multiple: true
+
+      - name: Collect frames
+        env:
+          MODE: ${{ inputs.mode }}
+          QUALITY: ${{ inputs.quality }}
+        run: |
+          mkdir -p public/frames public/fonts
+          if [ "$MODE" = full ] && [ "$QUALITY" = 1080p ]; then cp cloud/ep19/done/f*.jpg public/frames/ 2>/dev/null || true; fi
+          cp new/f*.jpg public/frames/
+          cp cloud/ep19/audio.mp3 public/audio.mp3
+          cp cloud/ep19/Montserrat-ExtraBold.ttf public/fonts/
+          n=$(ls public/frames | wc -l); echo "$n frames"
+          if [ "$MODE" = full ]; then [ "$n" -eq 1150 ]; else [ "$n" -eq 20 ]; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil python3-numpy > /dev/null
+          /usr/bin/python3 pipeline/blackcheck.py public/frames
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+
+      - name: Add captions and sound
+        working-directory: video
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          npm ci --no-audit --no-fund
+          npx remotion browser ensure
+          if [ "$MODE" = full ]; then
+            npx remotion render src/ep19/cloud.ts Ep19 ../ep19_final.mp4 --public-dir=../public --concurrency=4 --crf=16 --log=error
+          else
+            npx remotion render src/ep19/cloud.ts Ep19 ../ep19_test.mp4 --public-dir=../public --props='{"dir":"frames","step":57,"audio":"audio.mp3"}' --frames=0-1139 --scale=0.35 --concurrency=4 --log=error
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep19-video-${{ inputs.mode }}
+          path: ep19_*.mp4
+          retention-days: 30
+          compression-level: 0
